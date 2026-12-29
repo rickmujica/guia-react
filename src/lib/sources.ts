@@ -27,6 +27,10 @@ const rawFiles = import.meta.glob<string>(
     '../../vite.config.ts',
     '../../app-expo/src/**/*.{ts,tsx}',
     '../../app-expo/{app,eas,package}.json',
+    // La app del tutorial de Next.js (app-next): solo el código, no node_modules ni .next
+    '../../app-next/{app,lib,componentes}/**/*.{ts,tsx,css}',
+    '../../app-next/{proxy,next.config}.ts',
+    '../../app-next/package.json',
   ],
   { eager: true, query: '?raw', import: 'default' },
 )

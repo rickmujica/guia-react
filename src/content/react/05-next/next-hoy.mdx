@@ -1,0 +1,57 @@
+| | |
+| --- | --- |
+| **Versión de Next.js** | **16.5.3** |
+| **Fecha** | **17 de diciembre de 2026** (la 16.5.0 salió el 2 de diciembre) |
+| React que trae | 19.3.1, el mismo de esta guía |
+
+Esta parte es el **puente**: lo que React pone (Server Components, Server Functions) y cómo se usa en Next.js. Next.js tiene ahora su [guía propia](#/next/novedades), con el App Router, la caché, el prefetch y un tutorial que construye una app real.
+
+## Qué cambió en Next.js que toca esta parte
+
+| Versión | Qué cambió | Dónde lo ves |
+| --- | --- | --- |
+| 15 | `params`, `searchParams`, `cookies()` y `headers()` son promesas: `await params` | [Server Components](#/server-components) |
+| 16.0 | **Cache Components**: nada se cachea solo; `'use cache'` donde quieras, y lo que lee el pedido va en `<Suspense>` | [Server Components](#/server-components) y [la guía de Next](#/next/cache-components) |
+| 16.0 | **`updateTag`** para que el usuario vea su cambio apenas guarda, y **`refresh()`** | [Server Functions](#/server-functions) |
+| 16.0 | React Compiler estable: `reactCompiler: true` en `next.config.ts` | [React Compiler](#/react-compiler) |
+| 16.3 | `catchError()` de `next/error`: un error boundary para cualquier componente, con `retry()` | [La guía de Next](#/next/errores) |
+| 16.4 y 16.5 | `navigation()` y `<Link prefetch="navigation">`: qué se precarga y qué espera al clic | [La guía de Next](#/next/navegacion) |
+
+## Lo mismo, con Next 16
+
+Un Server Component que lee datos, con la caché de Next 16 y una Server Function que la actualiza. Las dos mitades que vas a ver en esta parte, juntas:
+
+```tsx
+// lib/datos.ts
+export async function getPostulaciones(usuario: string) {
+  'use cache'                            // Next 16: cachear es explícito
+  cacheLife('hours')
+  cacheTag(`postulaciones-${usuario}`)
+  return db.postulacion.findMany({ where: { usuario } })
+}
+
+// app/postulaciones/page.tsx (Server Component)
+export default function Page() {
+  return (
+    <Suspense fallback={<p>Cargando…</p>}>  {/* lee la cookie: va en Suspense */}
+      <Lista />
+    </Suspense>
+  )
+}
+async function Lista() {
+  const usuario = await requerirUsuario()
+  const postulaciones = await getPostulaciones(usuario)
+  return <ul>{postulaciones.map((p) => <li key={p.id}>{p.puesto}</li>)}</ul>
+}
+
+// app/postulaciones/acciones.ts
+'use server'
+export async function crearPostulacion(_prev: Estado, formData: FormData) {
+  const usuario = await requerirUsuario()
+  // …validar con Zod y guardar…
+  updateTag(`postulaciones-${usuario}`)  // la lista ya trae la nueva
+  redirect('/postulaciones')
+}
+```
+
+La app completa, con todo esto funcionando, está en `app-next/` y se explica paso a paso en el [tutorial de Next.js](#/next/tutorial-proyecto).

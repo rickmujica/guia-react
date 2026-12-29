@@ -32,6 +32,10 @@ Fijate lo que **no** hay: ni `useEffect`, ni `useState`, ni `isLoading`, ni un e
 ¿Por qué podés hacer `await` dentro del componente? Porque es un **Server Component**: corre en el servidor una sola vez por request, así que puede ser `async` y esperar datos antes de devolver el JSX. React manda el resultado ya renderizado al navegador. Un Client Component no puede ser `async`, porque se vuelve a renderizar muchas veces en el navegador.
 </Tip>
 
+<Nota title="En Next 16, con Cache Components">
+Esta página lee la base sin caché, así que es **dinámica**: Next 16 te pide que esté dentro de un `<Suspense>` (un `loading.tsx` en la carpeta alcanza) o que la lectura esté cacheada con `'use cache'`. Si no, en desarrollo te avisa con el error "blocking route". Lo vemos más abajo, en "Cachear con `'use cache'`".
+</Nota>
+
 ## Server vs Client Components
 
 En Next.js, **todo componente es de servidor por defecto**. Para que uno corra en el navegador, el archivo empieza con la directiva `'use client'`:
@@ -91,6 +95,23 @@ export default function DashboardPage() {
 ```
 
 En Next.js, el archivo `loading.tsx` de una carpeta envuelve la página en un `<Suspense>` automáticamente. Es lo que pusiste (o vas a poner) en la Misión 1.
+
+## Cachear con 'use cache' (Next 16)
+
+React no define cómo se cachean los datos: eso lo pone el framework. En Next 16, con `cacheComponents: true` (que traen los proyectos nuevos), **nada se cachea si no lo pedís**:
+
+```tsx
+import { cacheLife, cacheTag } from 'next/cache'
+
+async function getApplications(userId: string) {
+  'use cache'                          // guardá el resultado (los argumentos son la clave)
+  cacheLife('hours')                   // cuánto vive
+  cacheTag(`applications-${userId}`)   // para vencerlo desde una Server Function con updateTag
+  return db.application.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } })
+}
+```
+
+Y cada parte de la página es de uno de tres tipos: **estática** (va en el build), **cacheada** (`'use cache'`) o **dinámica** (lee cookies, headers o `searchParams`, y va en `<Suspense>`). Next sirve al instante un shell con lo estático y lo cacheado, y lo dinámico llega por streaming: eso es **Partial Prerendering**. Todo el detalle, en [Cache Components](#/next/cache-components) de la guía de Next.
 
 ## Pasar una promesa al cliente y leerla con use()
 

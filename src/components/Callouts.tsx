@@ -54,6 +54,8 @@ export function AntesAhora({
   )
 }
 
+/** La versión donde apareció algo. Un número solo ("19.2") o "Compiler 1.0" son de React; "Nest 12.8" o "Next 16.5" van tal cual. */
 export function Version({ v }: { v: string }) {
-  return <span className="version-badge">React {v}</span>
+  const deReact = /^(\d|Compiler)/.test(v)
+  return <span className="version-badge">{deReact ? `React ${v}` : v}</span>
 }

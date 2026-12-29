@@ -11,7 +11,8 @@ La home muestra todas las guías con su progreso. Cada guía recuerda **el últi
 | Redux, Redux Toolkit, Redux Saga y Zustand (con RTK Query y una comparación de las cuatro) | Lista | [`docs/guia-estado-global.pdf`](docs/guia-estado-global.pdf) |
 | MySQL, de cero a intermedio (con resultados de un MySQL real y un playground en el navegador) | Lista | [`docs/guia-mysql.pdf`](docs/guia-mysql.pdf) |
 | Node.js y Express (el runtime, Express 5, Zod, JWT y tests, con salidas de ejecuciones reales) | Lista | [`docs/guia-node-express.pdf`](docs/guia-node-express.pdf) |
-| NestJS (módulos, inyección de dependencias, guards, pipes, validación con Zod, JWT y tests, con salidas de ejecuciones reales) | Lista | [`docs/guia-nestjs.pdf`](docs/guia-nestjs.pdf) |
+| Next.js 16.5 (App Router, Cache Components, Server Actions, prefetch y errores, con un tutorial que construye una app real en `app-next/`) | Lista | [`docs/guia-nextjs.pdf`](docs/guia-nextjs.pdf) |
+| NestJS 12.8 (módulos, inyección de dependencias, guards, pipes, validación con Zod, JWT, tests y un tutorial con eventos en vivo, con salidas de ejecuciones reales) | Lista | [`docs/guia-nestjs.pdf`](docs/guia-nestjs.pdf) |
 | React Native con Expo (componentes, navegación, librerías, y cómo publicar en App Store y Google Play, con una app de ejemplo para el celular) | Lista | [`docs/guia-react-native.pdf`](docs/guia-react-native.pdf) |
 
 ## Guía de React moderno
@@ -23,7 +24,27 @@ La home muestra todas las guías con su progreso. Cada guía recuerda **el últi
 | 2 · Hooks a fondo | useEffect · useRef · useContext · useReducer · Custom hooks · memo, useMemo y useCallback · useTransition y useDeferredValue · Suspense, lazy y Error Boundaries · useId, useLayoutEffect, portales y más |
 | 3 · React 19 a fondo | Actions · useActionState · Formularios con action y useFormStatus · useOptimistic · use() · ref como prop y `<Context>` · Metadatos · Errores y migración |
 | 4 · React 19.1 → 19.3 | `<Activity>` · useEffectEvent · `<ViewTransition>` y addTransitionType · Fragment refs · React Compiler · Otras novedades |
-| 5 · Puente a Next.js | Server Components · Server Functions y formularios · Chuleta y preguntas de entrevista |
+| 5 · Puente a Next.js | Next.js hoy: versión 16.5 · Server Components · Server Functions y formularios · Chuleta y preguntas de entrevista |
+
+## Guía de Next.js
+
+| Parte | Capítulos |
+| --- | --- |
+| Empezá acá | Funcionalidades de la nueva versión (Next.js 16.5.3) · Cómo usar esta guía |
+| 1 · El App Router | Rutas, layouts y páginas |
+| 2 · Datos, caché y navegación | Cache Components · Server Actions y revalidación · Prefetch y navegación instantánea · Errores: error.tsx y catchError |
+| 3 · Tutorial: tablero de postulaciones | El proyecto, los datos y la sesión · El tablero y la lista · Formularios y updateTag · El detalle, navigation() y prefetch="navigation" |
+| 4 · Repaso | Chuleta, migración y preguntas de entrevista |
+
+El código del tutorial es una app de Next.js 16.5 de verdad, en `app-next/` (un tablero para llevar tu búsqueda laboral). La guía muestra sus archivos con `<Source path="app-next/..." />`. Para correrla:
+
+```bash
+cd app-next
+npm install
+npm run dev        # o npm run build && npm start, para ver los prefetch
+```
+
+Para entrar, cualquier nombre. Los datos se guardan en `app-next/.datos/` (ignorado por git). La app no es parte del build de la guía: tiene su propio `package.json` y su propio `node_modules`.
 
 ## Guía de TypeScript para React
 
@@ -119,11 +140,12 @@ Necesita Node 24 o superior. Los ejemplos se chequean con su propio `tsconfig.no
 
 | Parte | Capítulos |
 | --- | --- |
-| Empezá acá | Node, Express y Nest |
+| Empezá acá | Funcionalidades de la nueva versión (NestJS 12.8.0) · Node, Express y Nest |
 | 1 · Fundamentos | Crear un proyecto · Controladores y rutas · Providers e inyección de dependencias · Módulos |
 | 2 · El ciclo del pedido | El ciclo de un pedido · Pipes y validación · Excepciones y filtros · Guards y autenticación · Interceptores |
 | 3 · Una app de verdad | Configuración · Capas y base de datos · Tests · A producción · El resto del ecosistema |
-| 4 · Repaso | Chuleta y preguntas de entrevista |
+| 4 · Tutorial: API de postulaciones en vivo | La API, validada y segura · Notificaciones en vivo con SSE |
+| 5 · Repaso | Chuleta y preguntas de entrevista |
 
 Los ejemplos están en `src/demos/nest/` y se usan en el MDX con los mismos `<Salida>` y `<Api>` de la guía de Node (las apps exportan `crearApp()`, que devuelve la app de `NestFactory.create`). La diferencia: Nest necesita decoradores con metadatos de tipos (`experimentalDecorators` y `emitDecoratorMetadata`), que Node no ejecuta borrando los tipos, así que los ejemplos **se compilan** con `tsc` (`tsconfig.nest.json`) antes de ejecutarlos, como en un proyecto de `nest new`. Usan módulos ES con imports `.js`, como los proyectos nuevos de Nest 12.
 
@@ -229,7 +251,19 @@ scripts/
   node-api.mjs        Levanta una app de Express o de Nest de ejemplo y le hace los pedidos de un <Api>
 docs/            Un PDF por guía
 app-expo/        La app de Expo de la guía de React Native: sus demos y ejemplos se muestran en la guía
+app-next/        La app de Next.js del tutorial de la guía de Next: sus archivos se muestran en la guía
+.claude/skills/  Las skills oficiales de Next.js (vercel/next.js) y NestJS (nestjs/agent-skills) para Claude Code
 vite.config.ts   Vite con MDX, el React Compiler en modo "annotation" y el alias react-native → react-native-web
+```
+
+## Skills para agentes
+
+`.claude/skills/` tiene las skills oficiales de Next.js y de NestJS, para que Claude Code (u otro agente) las use al trabajar en este repo. Se instalaron y se actualizan con la CLI de skills (`skills-lock.json` guarda la versión de cada una):
+
+```bash
+npx skills add vercel/next.js -p -a claude-code --skill next-dev-loop next-performance next-bundle-optimizer next-cache-components-adoption next-cache-components-optimizer next-partial-prefetching-adoption next-partial-prefetching-optimizer
+npx skills add nestjs/agent-skills -p -a claude-code --skill '*'
+npx skills update -p   # traer las versiones nuevas
 ```
 
 ## Agregar una demo o un capítulo
@@ -249,4 +283,4 @@ Para una guía nueva, creá `src/guides/<guía>.ts` con su `GuideDef` y sumala a
 
 ## Versiones
 
-Escrita en octubre y noviembre de 2026 con React 19.3, Vite 8, TypeScript 7 y React Compiler 1.0. Los resultados de la guía de MySQL son de MySQL 8.0, las salidas de la guía de Node, de Node 24 con Express 5.3, las de la guía de NestJS, de Node 24 con NestJS 12.5, y la guía de React Native usa Expo SDK 58 (React Native 0.88).
+Escrita en octubre y noviembre de 2026 con React 19.3, Vite 8, TypeScript 7 y React Compiler 1.0. Los resultados de la guía de MySQL son de MySQL 8.0, las salidas de la guía de Node, de Node 24 con Express 5.3, las de la guía de NestJS, de Node 24 con NestJS 12.8 (actualizada el 29/12/2026), la guía de Next.js y su app usan Next.js 16.5.3, y la guía de React Native usa Expo SDK 58 (React Native 0.88).

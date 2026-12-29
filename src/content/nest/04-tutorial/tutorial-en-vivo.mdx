@@ -1,0 +1,116 @@
+Segunda parte del tutorial: que el tablero se actualice solo. Si tenés la lista abierta en dos pestañas (o en la compu y el celular) y movés una postulación a "entrevista" en una, la otra se tiene que enterar sin recargar.
+
+## Por qué Server-Sent Events
+
+Hay tres formas de que el navegador se entere de cambios:
+
+| | Cómo funciona | Cuándo usarlo |
+| --- | --- | --- |
+| Polling | El front pregunta cada N segundos | Cambios poco frecuentes, lo más simple |
+| **Server-Sent Events (SSE)** | Una respuesta HTTP que no termina: el servidor escribe un evento cuando pasa algo | El servidor avisa y el cliente solo escucha: notificaciones, tableros, progreso, respuestas de IA en streaming |
+| WebSockets | Un canal de ida y vuelta | Chat, juegos, edición colaborativa |
+
+Para un tablero alcanza con SSE: es HTTP común (pasa por proxies, usa las mismas cookies y la misma auth), y el navegador **se reconecta solo**.
+
+## Paso 5: el canal de eventos en el servicio
+
+El servicio guarda un historial de eventos numerados y un `Subject` de RxJS (un Observable al que se le puede empujar valores) que avisa cada cambio:
+
+```ts
+private readonly historial: Evento[] = []
+private readonly cambios = new Subject<Evento>()
+
+private avisar(tipo: Evento['tipo'], postulacion: Postulacion) {
+  const evento = { secuencia: this.historial.length + 1, tipo, postulacion: { ...postulacion } }
+  this.historial.push(evento)
+  this.cambios.next(evento)
+}
+
+/** Los eventos posteriores a `desde` (lo que el cliente se perdió) y después, los nuevos. */
+eventos(desde: number): Observable<Evento> {
+  const perdidos = this.historial.filter((e) => e.secuencia > desde)
+  return merge(from(perdidos), this.cambios.pipe(filter((e) => e.secuencia > desde)))
+}
+```
+
+## Paso 6: el endpoint con @Sse()
+
+```ts
+@Sse('eventos')
+eventos(@Headers('last-event-id') ultimoId: string | undefined, @SseSignal() senal: AbortSignal): Observable<MessageEvent> {
+  const desde = Number(ultimoId ?? 0) || 0
+  senal.addEventListener('abort', () => this.logger.log('Cliente desconectado'), { once: true })
+  return this.servicio.eventos(desde).pipe(
+    map((e) => ({ id: String(e.secuencia), type: e.tipo, data: e.postulacion })),
+  )
+}
+```
+
+- Cada `MessageEvent` lleva **`id`** (el número de evento), **`type`** (el nombre del evento) y **`data`** (Nest lo pasa a JSON).
+- Si la conexión se cae, el navegador vuelve con **`Last-Event-ID`** y le mandamos solo lo que se perdió. Desde la **12.8**, Nest respeta nuestros `id` también en la reconexión, así el cursor del cliente nunca se desfasa.
+- **`@SseSignal()`** da un `AbortSignal` que se aborta cuando el cliente se va: el lugar para cerrar suscripciones a Redis, a la base, etc.
+
+## Probalo: una pestaña que se corta y vuelve
+
+Este script hace de front: se conecta al stream, crea y mueve postulaciones, "pierde el wifi", se pierde un cambio, y se reconecta con `Last-Event-ID: 2`:
+
+<Salida archivo="nest/04-tutorial/en-vivo.ts" extra={['nest/04-tutorial/postulaciones.ts', 'nest/04-tutorial/app.ts']} />
+
+Fijate en los bytes del stream: cada evento es `event:`, `id:` y `data:` en líneas separadas, y un renglón vacío entre eventos. Al reconectarse con `Last-Event-ID: 2`, la pestaña recibe **solo** el evento 3, el que se perdió. Y `app.close()` cierra todo sin dejar conexiones colgadas.
+
+## Paso 7: el front
+
+En React, el componente se suscribe en un efecto y se desuscribe en la limpieza ([useEffect](#/react/use-effect)):
+
+```tsx
+'use client'
+import { useEffect, useState } from 'react'
+
+type Postulacion = { id: number; empresa: string; puesto: string; estado: string }
+
+export function TableroEnVivo({ inicial }: { inicial: Postulacion[] }) {
+  const [postulaciones, setPostulaciones] = useState(inicial)
+
+  useEffect(() => {
+    const fuente = new EventSource('http://localhost:4000/postulaciones/eventos', { withCredentials: true })
+    const actualizar = (e: MessageEvent<string>) => {
+      const cambio: Postulacion = JSON.parse(e.data)
+      setPostulaciones((lista) =>
+        lista.some((p) => p.id === cambio.id)
+          ? lista.map((p) => (p.id === cambio.id ? cambio : p))
+          : [...lista, cambio],
+      )
+    }
+    // Un listener por cada `type` que manda el servidor
+    fuente.addEventListener('creada', actualizar)
+    fuente.addEventListener('estado', actualizar)
+    return () => fuente.close() // al desmontar, se corta la conexión (y se aborta @SseSignal)
+  }, [])
+
+  return (
+    <ul>
+      {postulaciones.map((p) => (
+        <li key={p.id}>{p.empresa} · {p.puesto} · {p.estado}</li>
+      ))}
+    </ul>
+  )
+}
+```
+
+`EventSource` maneja solo la reconexión y el `Last-Event-ID`: no hay que escribir nada para eso.
+
+<Nota title="SSE detrás de un proxy">
+Nginx y algunos balanceadores guardan la respuesta en un buffer antes de mandarla, y los eventos llegan todos juntos al final. Para SSE hay que apagar el buffer (`X-Accel-Buffering: no` en Nginx) y subir el timeout de lectura. Si la API corre en varias instancias, el `Subject` en memoria no alcanza: los eventos tienen que pasar por Redis (pub/sub) o por la base, para que cada instancia avise a sus clientes.
+</Nota>
+
+<Probalo title="Ejercicios">
+
+1. Agregá un evento `borrada` cuando implementes el `DELETE` del capítulo anterior, y manejalo en el front.
+2. Mandá un evento de "latido" cada 15 segundos con `interval(15_000).pipe(map(() => ({ data: 'ping', type: 'latido' })))` combinado con `merge`, para que los proxies no corten la conexión por inactividad.
+3. Protegé el stream con el guard de [Guards y autenticación](#/auth) y pensá qué pasa si al usuario le revocan el token con la conexión abierta (pista: los guards corren una sola vez, al abrir el stream).
+
+</Probalo>
+
+<Entrevista>
+"¿Cómo mandarías notificaciones en tiempo real del backend al front?" → "Si solo el servidor habla, con Server-Sent Events: es HTTP común, pasa por proxies, usa la misma auth, y `EventSource` se reconecta solo mandando `Last-Event-ID` para recuperar lo perdido. En Nest es un `@Sse()` que devuelve un Observable de `MessageEvent`. Si necesito ida y vuelta, como un chat, uso WebSockets. Con varias instancias, los eventos pasan por Redis pub/sub."
+</Entrevista>

@@ -1,0 +1,222 @@
+| | |
+| --- | --- |
+| **Versión** | **Next.js 16.5.3** |
+| **Fecha** | **17 de diciembre de 2026** (la 16.5.0 salió el 2 de diciembre de 2026) |
+| React | 19.3.1 |
+| Node mínimo | 20.9 |
+| Bundler por defecto | Turbopack (desde Next 16.0) |
+
+Next.js saca una versión "menor" cada dos meses más o menos, y cada una trae cosas que cambian cómo se escribe una app. Este capítulo junta lo que trajo la **16.5** y, más abajo, lo de la 16.0 a la 16.4 que vas a ver en cualquier proyecto nuevo. El [tutorial](#/tutorial-proyecto) de esta guía usa casi todo en una app que funciona.
+
+## La línea de tiempo de Next 16
+
+| Versión | Fecha | Lo principal |
+| --- | --- | --- |
+| 16.0 | 22/10/2025 | **Cache Components** (`'use cache'`, `cacheLife`, `cacheTag`), `updateTag` y `refresh`, `middleware.ts` pasa a llamarse **`proxy.ts`**, Turbopack por defecto, React Compiler estable, `params` como promesa |
+| 16.1 | 18/12/2025 | `next upgrade`, caché en disco de Turbopack en desarrollo, primer analizador de bundles |
+| 16.2 | 18/03/2026 | La documentación viene **dentro de `node_modules/next`** (para agentes de IA), `catchError` y `retry` en beta, `transitionTypes` en `<Link>` |
+| 16.3 | 03/08/2026 | `catchError` y `retry()` estables, `instant` y `prefetch` como configuración de ruta, `io()`, `next/root-params`, caché en disco también en el build |
+| 16.4 | 06/10/2026 | **`navigation()`** y `prefetch()` para decidir qué entra en un prefetch, `next analyze export`, `ensureStatic` |
+| **16.5** | **02/12/2026** | Builds hasta 4 veces más rápidos, caché que sobrevive a los deploys, `<Link prefetch="navigation">`, Request Insights, `next build --analyze`, Go en el App Router (experimental) |
+
+## Lo nuevo de la 16.5
+
+### Builds más rápidos con Turbopack
+
+Sin cambiar nada en tu código: en el dashboard de Vercel (una app enorme), compilar desde cero pasó de 183 a 44 segundos (**~4,2 veces más rápido**) y usa 38 % menos memoria. El build de producción completo tarda la mitad. Además, el recolector de basura de la caché de Turbopack ahora viene **prendido**: la carpeta `.next` crece con el tamaño de tu app y no con la cantidad de cambios que hiciste en el día.
+
+### Caché que sobrevive a los deploys
+
+Antes, cada deploy vaciaba las funciones con `'use cache: remote'` (la caché compartida, por ejemplo en Redis o la Runtime Cache de Vercel): la primera visita después de cada deploy volvía a pegarle a la base. Ahora Turbopack calcula la clave de la caché con **el código de la función, sus imports y las variables de entorno que lee**. Si no cambiaron, el deploy nuevo reusa lo que ya estaba cacheado.
+
+```ts
+// app/catalogo/datos.ts
+import { db } from '@/lib/db'
+
+export async function getProducto(id: string) {
+  'use cache: remote'
+  return db.producto.findUnique({ where: { id } })
+}
+```
+
+<Ojo>
+Si la función lee `process.env` de forma dinámica (`process.env[nombre]`), Turbopack no puede saber de qué depende y vuelve a la clave por deploy, como antes.
+</Ojo>
+
+### `<Link prefetch="navigation">`: precargar todo para el link más probable
+
+Con [`navigation()`](#/navegacion) (16.4) marcás contenido que **no** entra en los prefetch: se pide recién cuando el usuario entra a la página. Está bien para la mayoría de los links de una lista, pero hay links que casi seguro se van a tocar, como "Siguiente" o "Siguiente sin leer". Para esos:
+
+```tsx
+<Link href={`/postulaciones/${siguiente.id}`} prefetch="navigation">
+  Siguiente sin respuesta →
+</Link>
+```
+
+Cuando ese link aparece en pantalla, Next precarga **toda** la página de destino, incluso lo que está detrás de `await navigation()`. Al hacer clic, aparece al instante. En el [tutorial](#/tutorial-detalle) está funcionando.
+
+| `prefetch` | Qué precarga (con Partial Prefetching) |
+| --- | --- |
+| sin poner, `"auto"` o `"shell"` | El **App Shell** de la ruta: lo estático y lo cacheado que no depende de la URL |
+| `true` o `"prefetch"` | El App Shell más lo cacheado que depende de esa URL |
+| **`"navigation"`** (16.5) | Todo lo anterior, más lo diferido con `navigation()` |
+| `false` | Nada |
+
+### Request Insights: en qué se va el tiempo de un pedido
+
+```ts
+// next.config.ts
+const nextConfig: NextConfig = {
+  experimental: { requestInsights: true },
+}
+```
+
+En `next dev`, las DevTools de Next (el botón flotante abajo a la izquierda) muestran los últimos 500 pedidos con una línea de tiempo: cuánto tardó compilar, cargar módulos, cada fetch y el render. Encontrar "¿por qué tarda 3 segundos esta página?" pasa a ser mirar una barra.
+
+### Reporte de bundles en el mismo build
+
+```bash
+npx next build --analyze
+```
+
+Genera el reporte del analizador de bundles **durante** el build de producción (antes había que compilar dos veces con `next analyze`). Lo que ves es exactamente lo que se despliega. Sirve para encontrar la librería que pesa 300 kB en el navegador.
+
+### Actualizar Next con un agente, en CI
+
+```bash
+npx next@canary upgrade --ci
+```
+
+Arma un workflow de GitHub Actions que todos los días chequea si salió una versión nueva y, si salió, un agente (Claude Code o Codex) actualiza la app y abre un pull request para que lo revises.
+
+### Experimental: Go en el App Router y optimización de imágenes más segura
+
+- **Go Route Handlers** (`experimental.goRoutes`): un `route.go` al lado de tus rutas de TypeScript, que Turbopack compila a un ejecutable. También `proxy.go`.
+- **`experimental.imgOptSafeMode`**: optimización de imágenes con decodificadores seguros y procesos aislados, para imágenes que suben los usuarios.
+
+## Lo de la 16.0 a la 16.4 que vas a usar todos los días
+
+### Cache Components (16.0): nada se cachea si no lo pedís
+
+El cambio más grande de Next 16. Antes, Next cacheaba de más por defecto y había que pelearse con `dynamic = 'force-dynamic'` y `revalidate`. Ahora:
+
+- Todo es **dinámico** por defecto.
+- Lo que querés cachear lo marcás con **`'use cache'`** y le das una vida con **`cacheLife`**.
+- Lo que lee datos del pedido (cookies, headers, `searchParams`) va dentro de **`<Suspense>`**, y el resto de la página igual se sirve al instante.
+
+```tsx
+async function getPostulaciones(usuario: string) {
+  'use cache'
+  cacheLife('hours')
+  cacheTag(`postulaciones-${usuario}`)
+  return db.postulacion.findMany({ where: { usuario } })
+}
+```
+
+Se activa con `cacheComponents: true` (los proyectos nuevos de `create-next-app` ya lo traen). Lo vemos a fondo en [Cache Components](#/cache-components).
+
+### updateTag y refresh (16.0)
+
+Dos funciones nuevas para usar en Server Actions, además de `revalidateTag` y `revalidatePath`:
+
+```ts
+'use server'
+export async function crearPostulacion(formData: FormData) {
+  await db.postulacion.create({ /* … */ })
+  updateTag('postulaciones') // vence YA la caché: el usuario ve su cambio al instante
+}
+
+export async function marcarLeida(id: string) {
+  await db.notificacion.update({ /* … */ })
+  refresh() // re-renderiza la página actual sin tocar la caché
+}
+```
+
+Detalles en [Server Actions y revalidación](#/mutaciones).
+
+### proxy.ts en lugar de middleware.ts (16.0)
+
+Mismo concepto, nombre nuevo, y corre en **Node.js** (antes, en el runtime Edge):
+
+<AntesAhora antes="Next 15" ahora="Next 16">
+
+```ts
+// middleware.ts
+export function middleware(request: NextRequest) {
+  // …
+}
+```
+
+```ts
+// proxy.ts
+export function proxy(request: NextRequest) {
+  // …
+}
+```
+
+</AntesAhora>
+
+Hay un codemod que lo hace solo: `npx @next/codemod@latest middleware-to-proxy .`
+
+### catchError y retry() (16.3)
+
+Un error boundary para **cualquier parte** de la página, no solo por ruta como `error.tsx`. Si falla un widget, falla solo el widget:
+
+```tsx
+'use client'
+import { catchError, type ErrorInfo } from 'next/error'
+
+function Fallback({ titulo }: { titulo: string }, { error, retry }: ErrorInfo) {
+  return (
+    <div role="alert">
+      <h2>{titulo}</h2>
+      <p>No se pudo cargar.</p>
+      <button onClick={() => retry()}>Reintentar</button>
+    </div>
+  )
+}
+
+export const ErrorDeWidget = catchError(Fallback)
+```
+
+`retry()` vuelve a pedir al servidor lo que estaba adentro (antes, `reset()` solo re-renderizaba en el cliente, con los mismos datos rotos). Ver [Errores](#/errores).
+
+### navigation() y prefetch() (16.4)
+
+Para decidir qué entra en un prefetch y qué espera al clic:
+
+```tsx
+async function Comentarios({ params }) {
+  await navigation() // lo de abajo NO entra en los prefetch: se pide al navegar
+  const comentarios = await getComentarios((await params).slug)
+  return <Lista items={comentarios} />
+}
+```
+
+Ver [Prefetch y navegación instantánea](#/navegacion).
+
+### Y además
+
+- **`params` y `searchParams` son promesas** (desde la 15): `const { id } = await params`.
+- **`PageProps<'/ruta/[id]'>` y `LayoutProps<'/'>`**: tipos globales para las props, sin importar nada.
+- **`io()`** (16.3): para `Math.random()`, `Date.now()` o `crypto.randomUUID()` dentro de un componente: `await io()` antes, y queda claro que es un valor por pedido.
+- **React Compiler estable** (16.0): `reactCompiler: true` y te olvidás de `useMemo` y `useCallback`.
+- **Docs para agentes** (16.2): la documentación de tu versión está en `node_modules/next/dist/docs/`, y `create-next-app` crea un `AGENTS.md` que le dice al agente que la lea. Los agentes como Claude Code dejan de inventar APIs viejas.
+
+## Cómo actualizar
+
+```bash
+npm install next@latest react@latest react-dom@latest
+# o con un agente:
+npx next@canary upgrade --agent=latest
+```
+
+Desde Next 15, `npx @next/codemod upgrade 16` actualiza las dependencias y corre los codemods de casi todo.
+
+<Tip title="Skills oficiales para tu agente">
+Vercel publica skills oficiales de Next.js para agentes como Claude Code: `next-dev-loop` (verificar cada cambio en la app corriendo), `next-performance` (diagnosticar lentitud con Request Insights), `next-bundle-optimizer` y las de adopción de Cache Components y Partial Prefetching. Están en `.claude/skills/` de este repo y se instalan en cualquier proyecto con `npx skills add vercel/next.js`.
+</Tip>
+
+<Entrevista>
+"¿Qué cambió en Next 16?" → "El modelo de caché: con Cache Components todo es dinámico por defecto y cacheo explícitamente con `'use cache'`, `cacheLife` y `cacheTag`; lo que lee cookies o searchParams va en Suspense, y la página igual se sirve con un shell estático al instante (Partial Prerendering). Para invalidar después de una mutación, `updateTag` en la Server Action. `middleware` pasó a llamarse `proxy` y corre en Node. Turbopack es el bundler por defecto. En las últimas versiones se sumaron `catchError` para errores por componente, `navigation()` y `prefetch="navigation"` para controlar qué se precarga, y en la 16.5, builds mucho más rápidos y caché que sobrevive a los deploys."
+</Entrevista>

@@ -1,0 +1,48 @@
+Esta guía es la continuación de la [guía de React moderno](#/react/bienvenida). Allá, en la [Parte 5](#/react/server-components), están las bases de los Server Components y las Server Functions, que son de React. Acá está **Next.js**: cómo se arma una app con el App Router, cómo se cachean y se actualizan los datos, cómo se precargan las páginas, y un **tutorial** que construye una app real paso a paso.
+
+## Por qué Next.js
+
+React es una librería para armar interfaces. Para una app completa faltan cosas: rutas, renderizar en el servidor, pedir datos, formularios que guardan, caché, SEO, imágenes, deploy. Next.js es el framework que trae todo eso resuelto, y es el que más piden las ofertas de front end con React.
+
+| Necesitás… | Con Vite + React | Con Next.js |
+| --- | --- | --- |
+| Rutas | React Router o TanStack Router | Carpetas en `app/` |
+| Datos del servidor | Un backend aparte + `fetch` en `useEffect` o TanStack Query | Server Components async que leen la base directo |
+| Guardar un formulario | Endpoint de API + `fetch` | Server Action (una función con `'use server'`) |
+| SEO y primera carga rápida | HTML vacío hasta que carga el JS | HTML renderizado en el servidor, y lo estático, en el build |
+| Caché | A mano | `'use cache'`, `cacheTag`, `updateTag` |
+
+## La app del tutorial
+
+La carpeta `app-next/` de este repo es una app de Next.js 16.5 de verdad: un **tablero de postulaciones** para tu búsqueda laboral, con sesión, lista con filtros, formulario, detalle con historial y un widget que a veces falla. Todo el código que ves en la Parte 3 son sus archivos.
+
+```bash
+cd app-next
+npm install
+npm run dev        # http://localhost:3000
+```
+
+Para entrar, cualquier nombre: cada nombre tiene sus propias postulaciones, guardadas en `app-next/.datos/postulaciones.json`.
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo con Turbopack |
+| `npm run build` y `npm start` | Build de producción y servidor. **Los prefetch solo funcionan acá**, no en `dev` |
+| `npm run analizar` | Build con el reporte de bundles (`next build --analyze`) |
+| `npm run typecheck` | Genera los tipos de las rutas y chequea todo con TypeScript |
+
+<Nota title="El AGENTS.md de la app">
+`create-next-app` crea un `AGENTS.md` (y `next dev` lo mantiene) que le dice a los agentes de IA, como Claude Code, que lean la documentación que viene en `node_modules/next/dist/docs/`, la de **tu** versión. Así no te proponen APIs de Next 13. Dejalo en el repo.
+</Nota>
+
+## Cómo está armada
+
+1. **Empezá acá**: [qué trae Next 16.5](#/novedades) y esta página.
+2. **El App Router**: rutas, layouts, páginas, links y `proxy.ts`.
+3. **Datos**: Cache Components (estático, cacheado y dinámico), Server Actions y revalidación, prefetch y navegación instantánea, y errores.
+4. **Tutorial**: el tablero de postulaciones, en cuatro pasos.
+5. **Repaso**: chuleta, migración desde Next 14 o 15, y preguntas de entrevista.
+
+<Nota title="Versiones">
+Escrita el 29 de diciembre de 2026 con **Next.js 16.5.3** (la última estable, del 17 de diciembre), React 19.3.1 y Node 24. La app del tutorial compila y fue probada con `next build` y `next start` en esas versiones.
+</Nota>

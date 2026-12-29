@@ -1,0 +1,98 @@
+En el App Router, **las carpetas son las rutas**. Cada carpeta dentro de `app/` es un segmento de la URL, y unos pocos archivos con nombres especiales dicen qué se muestra en cada una.
+
+## Carpetas y archivos especiales
+
+```text
+app/
+├── layout.tsx              → envuelve TODAS las páginas (html, body, barra de navegación)
+├── page.tsx                → /
+├── not-found.tsx           → lo que se ve con notFound() o una URL que no existe
+├── entrar/
+│   └── page.tsx            → /entrar
+└── postulaciones/
+    ├── page.tsx            → /postulaciones
+    ├── error.tsx           → si algo falla en /postulaciones o más abajo
+    ├── acciones.ts         → no es una ruta: solo page.tsx y route.ts lo son
+    ├── nueva/
+    │   └── page.tsx        → /postulaciones/nueva
+    └── [id]/
+        └── page.tsx        → /postulaciones/1, /postulaciones/2…
+```
+
+| Archivo | Para qué |
+| --- | --- |
+| `page.tsx` | La página de esa URL. Sin `page.tsx`, la carpeta no es una ruta |
+| `layout.tsx` | Lo que envuelve a las páginas de esa carpeta y las de abajo. **No se vuelve a renderizar** al navegar entre ellas: mantiene su estado |
+| `loading.tsx` | Un `<Suspense>` automático alrededor de la página |
+| `error.tsx` | Un error boundary alrededor de la página (Client Component) |
+| `not-found.tsx` | La página de "no existe" |
+| `route.ts` | Un endpoint de API (`export async function GET(request) {…}`) |
+
+Podés poner otros archivos en las carpetas (componentes, acciones, tests): solo `page` y `route` crean URLs.
+
+## Rutas dinámicas y params como promesa
+
+Una carpeta entre corchetes es un parámetro: `[id]` agarra `/postulaciones/1`, `/postulaciones/abc`, etc. La página lo recibe en `params`, que **es una promesa** (desde Next 15):
+
+```tsx
+// app/postulaciones/[id]/page.tsx
+export default async function Page({ params }: PageProps<'/postulaciones/[id]'>) {
+  const { id } = await params // siempre string: convertilo y validalo
+  const postulacion = await getPostulacion(Number(id))
+  if (!postulacion) notFound()
+  return <h1>{postulacion.puesto}</h1>
+}
+```
+
+`PageProps<'/postulaciones/[id]'>` es un tipo **global** que genera Next a partir de tus carpetas: sabe que esa ruta tiene un `id`. Lo mismo con `LayoutProps<'/'>`. No se importa nada.
+
+Las otras formas de parámetros:
+
+| Carpeta | Agarra | `params` |
+| --- | --- | --- |
+| `[id]` | `/postulaciones/3` | `{ id: '3' }` |
+| `[...partes]` | `/docs/a/b/c` | `{ partes: ['a', 'b', 'c'] }` |
+| `[[...partes]]` | también `/docs` | `{ partes: undefined }` |
+| `(grupo)` | No es parte de la URL: sirve para agrupar rutas con un layout propio | |
+
+`searchParams` (lo que va después del `?`) también es una promesa, y solo lo reciben las páginas.
+
+## Navegar: Link
+
+```tsx
+import Link from 'next/link'
+
+<Link href="/postulaciones">Todas</Link>
+<Link href={`/postulaciones/${p.id}`}>{p.puesto}</Link>
+<Link href="/postulaciones?estado=entrevista">En entrevista</Link>
+```
+
+`<Link>` navega sin recargar la página y **precarga** la ruta cuando el link aparece en pantalla (solo en producción). Con `typedRoutes: true` en `next.config.ts`, un `href` a una ruta que no existe no compila. Para navegar desde código: `useRouter()` en un Client Component, o `redirect()` en el servidor.
+
+## Metadatos
+
+```tsx
+// en cualquier page.tsx o layout.tsx (Server Component)
+export const metadata: Metadata = { title: 'Postulaciones' }
+
+// en el layout raíz: una plantilla para todas
+export const metadata: Metadata = {
+  title: { template: '%s · Tablero de postulaciones', default: 'Tablero de postulaciones' },
+}
+```
+
+Para un título que depende de datos, `export async function generateMetadata({ params })`.
+
+## proxy.ts: antes de cada pedido
+
+`proxy.ts` (antes `middleware.ts`) va en la raíz del proyecto y corre antes de cada pedido que coincida con su `matcher`. Sirve para redirecciones, reescrituras y chequeos rápidos, como "¿tiene la cookie de sesión?":
+
+<Source path="app-next/proxy.ts" />
+
+<Ojo title="El proxy no es tu seguridad">
+Es un chequeo **optimista**: rápido, sin ir a la base. La validación de verdad de la sesión va en el servidor, cerca de los datos (en el tutorial, `requerirUsuario()` en cada página y en cada Server Action). Un `matcher` mal escrito deja rutas sin pasar por el proxy, y las Server Actions se pueden llamar directo.
+</Ojo>
+
+<Entrevista>
+"¿Cómo funciona el routing en el App Router?" → "Por carpetas: cada carpeta en `app/` es un segmento, `page.tsx` la hace pública, `layout.tsx` la envuelve y persiste entre navegaciones, y hay archivos especiales para loading, errores y not-found. Los segmentos dinámicos van entre corchetes y llegan en `params`, que desde Next 15 es una promesa. Para lógica antes de cada pedido está `proxy.ts`, que en Next 16 reemplazó a `middleware.ts`."
+</Entrevista>

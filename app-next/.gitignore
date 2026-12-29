@@ -1,0 +1,8 @@
+/node_modules
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+# Los datos que se guardan al usar la app (se crean a partir de datos/semilla.json)
+/.datos/

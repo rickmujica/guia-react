@@ -1,0 +1,75 @@
+El último paso: la página de detalle de una postulación. Es donde se ven las dos novedades de prefetch: `navigation()` (16.4) para que el historial no se precargue en cada link de la lista, y `prefetch="navigation"` (16.5) para que el botón "Siguiente" sí lo precargue.
+
+## Paso 13: la página de detalle
+
+<Source path="app-next/app/postulaciones/[id]/page.tsx" />
+
+La página tiene tres partes, cada una en su `<Suspense>`:
+
+| Parte | Qué hace | En el prefetch de un `<Link>` normal |
+| --- | --- | --- |
+| `Detalle` | Puesto, empresa, salario y el select del estado | El esqueleto |
+| `Historial` | Las notas y el formulario para agregar una | Solo el esqueleto: `await navigation()` deja el resto para el clic |
+| `SiguientePendiente` | Un link a la próxima postulación sin respuesta | El esqueleto |
+
+### navigation(): el historial espera al clic
+
+En la lista hay un `<Link>` por cada postulación. Cuando la lista aparece en pantalla, Next precarga cada una. El historial puede ser largo y casi nadie lo mira desde la lista, así que **no vale la pena precargarlo** para todas: `await navigation()` al principio de `Historial` hace que se pida recién cuando entrás a la página.
+
+Fijate que después de `navigation()` se sigue usando `getPostulacion`, que está cacheada: lo diferido igual puede salir de la caché. Lo que cambia es **cuándo** se pide, no si se cachea.
+
+### prefetch="navigation": el siguiente, completo
+
+Abajo del detalle hay un link "Siguiente sin respuesta". Si estás repasando las postulaciones pendientes, es casi seguro que lo vas a tocar. Con `prefetch="navigation"`, cuando ese link aparece en pantalla Next precarga **toda** la página siguiente, historial incluido. Al hacer clic, aparece entera al instante.
+
+<Nota>
+Para verlo hay que correr la app en modo producción, porque en `next dev` no hay prefetch:
+
+```bash
+npm run build && npm start
+```
+
+Abrí la pestaña Network de las DevTools, entrá a una postulación y mirá los pedidos que salen cuando aparece el link "Siguiente": es el prefetch. Hacé clic: no sale ningún pedido nuevo para el historial.
+</Nota>
+
+## Paso 14: notas con refresh()
+
+El formulario de "Agregar una nota" usa `agregarNota.bind(null, id)`: la acción recibe el `id` y después el `FormData`. En la acción:
+
+```ts
+updateTag(`${etiqueta(usuario)}-${id}`) // solo la entrada de ESTA postulación
+refresh()                               // y re-renderizar la página actual
+```
+
+Acá no hace falta vencer la lista ni el resumen (una nota no los cambia): la etiqueta con el `id` vence solo `getPostulacion` de esta postulación. `refresh()` re-renderiza la página donde estás sin tocar el resto de la caché.
+
+## Paso 15: medir
+
+Con la app terminada:
+
+```bash
+npm run analizar   # next build --analyze (16.5): el reporte de bundles, en el mismo build
+```
+
+Vas a ver que casi todo el JavaScript que llega al navegador es de React y Next: las páginas son Server Components, y solo `Formulario`, `CambiarEstado` y `ErrorDeWidget` son de cliente. Zod, la "base" y la lógica de las acciones nunca salen del servidor.
+
+Y en `npm run dev`, con Request Insights, elegí el pedido de una postulación: cada `<Suspense>` es un tramo de la línea de tiempo.
+
+## Lo que construiste
+
+- Un layout estático con la sesión en `<Suspense>`, y `proxy.ts` para redirigir a quien no entró.
+- Lecturas cacheadas por usuario con `'use cache'`, `cacheLife` y `cacheTag`.
+- Páginas que mezclan estático, cacheado y dinámico (Partial Prerendering).
+- Un widget que falla sin romper la página, con `catchError` y `retry()`.
+- Formularios con Server Actions, validación con Zod, `useActionState` y que funcionan sin JavaScript.
+- Cambios instantáneos con `useOptimistic`, y la caché al día con `updateTag` y `refresh()`.
+- Control de qué se precarga: `navigation()` y `<Link prefetch="navigation">`.
+
+<Probalo title="Para seguir">
+
+1. **Backend de verdad**: reemplazá `lib/db.ts` por llamadas a la API del [tutorial de NestJS](#/nest/tutorial-api) (`fetch('http://localhost:4000/postulaciones')`, con la app de Nest escuchando en el 4000). ¿Dónde va el `'use cache'` ahora?
+2. **En vivo**: sumá el componente `TableroEnVivo` del [tutorial de Nest con SSE](#/nest/tutorial-en-vivo) a la lista, para que se actualice cuando otra pestaña cambia algo.
+3. **Instantáneo garantizado**: agregá `export const instant = true` a la página de detalle y fijate si el overlay de desarrollo marca algo.
+4. **Deploy**: subí la app a Vercel. Ojo: el archivo JSON no sirve en serverless (cada función tiene su disco); es el momento de pasar a Postgres (Neon o Supabase) con Drizzle o Prisma.
+
+</Probalo>

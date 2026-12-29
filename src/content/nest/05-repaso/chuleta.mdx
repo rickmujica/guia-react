@@ -102,8 +102,13 @@ Si entrás a un proyecto existente, probablemente esté en Nest 10 u 11. Lo que 
 | Tests | Jest | Vitest en los proyectos ESM nuevos (Jest sigue con CommonJS) |
 | Validación | `ValidationPipe` + class-validator | También `StandardSchemaValidationPipe` + Zod, Valibot o ArkType, con `@Body({ schema })` (Nest 12) |
 | Lint | ESLint + Prettier | oxlint + Prettier en el proyecto nuevo |
-| Logs en JSON | Librerías aparte | `new ConsoleLogger({ json: true })` (desde Nest 11) |
+| Logs en JSON | Librerías aparte | `new ConsoleLogger({ json: true })` (desde Nest 11), con parámetros estructurados (Nest 12) |
+| Seguridad | helmet, csurf, cookie-parser | `app.useSecurityHeaders()`, `app.enableCsrfProtection()` y `@Cookies()` incluidos (Nest 12.1) |
+| Errores para el front | Comparar el texto del mensaje | `new ConflictException('…', { errorCode: 'X' })` (Nest 12) |
+| Tipo de la app | `NestFactory.create<NestExpressApplication>(…)` | Se infiere del adaptador (Nest 12.6) |
 | Node mínimo | 16 / 18 | 20 |
+
+Lo de cada versión de Nest 12, con fechas, está en [Funcionalidades de la nueva versión](#/novedades).
 
 Para actualizar un proyecto: `nest upgrade` (el CLI de Nest 12 lo trae) o `npm install` de las versiones nuevas de todos los `@nestjs/*` juntas, y leer la guía de migración oficial.
 

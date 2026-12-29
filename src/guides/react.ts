@@ -28,6 +28,7 @@ import ViewTransitionChapter from '../content/react/04-novedades/view-transition
 import FragmentRefs from '../content/react/04-novedades/fragment-refs.mdx'
 import ReactCompiler from '../content/react/04-novedades/react-compiler.mdx'
 import OtrasNovedades from '../content/react/04-novedades/otras-novedades.mdx'
+import NextHoy from '../content/react/05-next/next-hoy.mdx'
 import ServerComponents from '../content/react/05-next/server-components.mdx'
 import ServerFunctions from '../content/react/05-next/server-functions.mdx'
 import Chuleta from '../content/react/05-next/chuleta.mdx'
@@ -254,19 +255,26 @@ const partDefs: PartDef[] = [
   {
     id: 'next',
     title: 'Parte 5 · Puente a Next.js',
-    intro: 'Lo que no se puede correr en Vite pero vas a usar todos los días en Next.js, más una chuleta final.',
+    intro: 'Lo que no se puede correr en Vite pero vas a usar todos los días en Next.js (actualizado a Next 16.5), más una chuleta final.',
     chapters: [
+      {
+        slug: 'next-hoy',
+        title: 'Next.js hoy: versión 16.5',
+        summary: 'Qué cambió en Next.js (de la 15 a la 16.5) que toca a los Server Components y las Server Functions.',
+        since: 'Next 16.5',
+        Content: NextHoy,
+      },
       {
         slug: 'server-components',
         title: 'Server Components',
-        summary: 'Componentes que corren en el servidor, async, sin JavaScript en el navegador.',
+        summary: "Componentes que corren en el servidor, async, sin JavaScript en el navegador, y 'use cache' en Next 16.",
         since: '19.0',
         Content: ServerComponents,
       },
       {
         slug: 'server-functions',
         title: 'Server Functions y formularios',
-        summary: '"use server", formularios que funcionan sin JavaScript y cómo validar en el servidor.',
+        summary: '"use server", formularios que funcionan sin JavaScript, cómo validar en el servidor y updateTag (Next 16).',
         since: '19.0',
         Content: ServerFunctions,
       },
@@ -283,7 +291,7 @@ const partDefs: PartDef[] = [
 export const reactGuide: GuideDef = {
   id: 'react',
   title: 'React moderno',
-  description: 'Repaso de hooks y React 19 a fondo, hasta React 19.3, el React Compiler y el puente a Next.js.',
+  description: 'Repaso de hooks y React 19 a fondo, hasta React 19.3, el React Compiler y el puente a Next.js 16.5.',
   badge: 'React 19.3',
   icon: '⚛',
   color: '#087ea4',
