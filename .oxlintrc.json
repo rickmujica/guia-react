@@ -16,6 +16,14 @@
       }
     },
     {
+      // En Next.js, las páginas y layouts exportan `metadata` además del componente (es la convención),
+      // y catchError() devuelve un componente que oxlint no reconoce como tal.
+      "files": ["app-next/**"],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    },
+    {
       // Las demos de Animated usan el patrón clásico useRef(new Animated.Value(0)).current.
       // En la app real existe useAnimatedValue(), pero react-native-web (donde corren en la guía) no lo tiene.
       "files": ["app-expo/src/demos/interaccion/**"],

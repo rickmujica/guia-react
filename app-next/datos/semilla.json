@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "empresa": "Nubelia",
+    "puesto": "Frontend React Senior",
+    "salarioUsd": 4000,
+    "estado": "entrevista",
+    "creada": "2026-12-01T13:00:00.000Z",
+    "historial": [
+      { "fecha": "2026-12-01T13:00:00.000Z", "texto": "Postulación enviada por LinkedIn" },
+      { "fecha": "2026-12-09T15:30:00.000Z", "texto": "Entrevista con RR. HH.: todo bien, sigue la técnica" }
+    ]
+  },
+  {
+    "id": 2,
+    "empresa": "Delta Pay",
+    "puesto": "Senior Frontend Engineer",
+    "salarioUsd": 6000,
+    "estado": "postulado",
+    "creada": "2026-12-10T12:00:00.000Z",
+    "historial": [{ "fecha": "2026-12-10T12:00:00.000Z", "texto": "Postulación enviada en su portal" }]
+  },
+  {
+    "id": 3,
+    "empresa": "Pagos Sur",
+    "puesto": "React Native Developer",
+    "salarioUsd": 3200,
+    "estado": "postulado",
+    "creada": "2026-12-15T18:00:00.000Z",
+    "historial": [{ "fecha": "2026-12-15T18:00:00.000Z", "texto": "Referido por un ex compañero" }]
+  },
+  {
+    "id": 4,
+    "empresa": "Mate Cloud",
+    "puesto": "Fullstack Node + React",
+    "salarioUsd": null,
+    "estado": "rechazado",
+    "creada": "2026-11-20T11:00:00.000Z",
+    "historial": [
+      { "fecha": "2026-11-20T11:00:00.000Z", "texto": "Postulación enviada" },
+      { "fecha": "2026-12-02T10:00:00.000Z", "texto": "Respuesta: buscan alguien con más backend" }
+    ]
+  }
+]

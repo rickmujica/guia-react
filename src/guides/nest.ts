@@ -1,5 +1,6 @@
 import type { GuideDef, PartDef } from './types'
 
+import Novedades from '../content/nest/00-empeza-aca/novedades.mdx'
 import Bienvenida from '../content/nest/00-empeza-aca/bienvenida.mdx'
 import Proyecto from '../content/nest/01-fundamentos/proyecto.mdx'
 import Controladores from '../content/nest/01-fundamentos/controladores.mdx'
@@ -15,14 +16,23 @@ import BaseDeDatos from '../content/nest/03-app/base-de-datos.mdx'
 import Testing from '../content/nest/03-app/testing.mdx'
 import Produccion from '../content/nest/03-app/produccion.mdx'
 import Ecosistema from '../content/nest/03-app/ecosistema.mdx'
-import Chuleta from '../content/nest/04-repaso/chuleta.mdx'
+import TutorialApi from '../content/nest/04-tutorial/tutorial-api.mdx'
+import TutorialEnVivo from '../content/nest/04-tutorial/tutorial-en-vivo.mdx'
+import Chuleta from '../content/nest/05-repaso/chuleta.mdx'
 
 const partDefs: PartDef[] = [
   {
     id: 'empeza-aca',
     title: 'Empezá acá',
-    intro: 'Qué es Nest, cómo se relaciona con Node y Express, y cómo están hechos los ejemplos.',
+    intro: 'Qué trae la última versión, qué es Nest, cómo se relaciona con Node y Express, y cómo están hechos los ejemplos.',
     chapters: [
+      {
+        slug: 'novedades',
+        title: 'Funcionalidades de la nueva versión',
+        summary: 'NestJS 12.8.0 (29/12/2026): qué trajeron la 12.6, la 12.7 y la 12.8, y lo de Nest 12 que conviene conocer.',
+        since: 'Nest 12.8',
+        Content: Novedades,
+      },
       {
         slug: 'bienvenida',
         title: 'Node, Express y Nest',
@@ -137,8 +147,29 @@ const partDefs: PartDef[] = [
     ],
   },
   {
+    id: 'tutorial',
+    title: 'Parte 4 · Tutorial: API de postulaciones en vivo',
+    intro: 'Un proyecto chico pero real con lo nuevo de Nest 12: validación con Zod, errorCode, CSRF y cabeceras de seguridad, y eventos en vivo con SSE.',
+    chapters: [
+      {
+        slug: 'tutorial-api',
+        title: 'Tutorial 1: la API, validada y segura',
+        summary: 'Esquemas de Zod, errorCode, logs estructurados, el tipo de la app inferido (12.6), CSRF y cabeceras de seguridad (12.1).',
+        since: 'Nest 12.6',
+        Content: TutorialApi,
+      },
+      {
+        slug: 'tutorial-en-vivo',
+        title: 'Tutorial 2: notificaciones en vivo con SSE',
+        summary: '@Sse(), Last-Event-ID para retomar después de un corte (12.8), @SseSignal() y el front con EventSource.',
+        since: 'Nest 12.8',
+        Content: TutorialEnVivo,
+      },
+    ],
+  },
+  {
     id: 'repaso',
-    title: 'Parte 4 · Repaso',
+    title: 'Parte 5 · Repaso',
     intro: 'Todo junto para repasar antes de una entrevista.',
     chapters: [
       {
@@ -155,8 +186,8 @@ export const nestGuide: GuideDef = {
   id: 'nest',
   title: 'NestJS',
   description:
-    'El framework de Node para APIs grandes: módulos, inyección de dependencias, guards, pipes, validación con Zod, JWT y tests. Con ejemplos que se ejecutan de verdad.',
-  badge: 'NestJS 12.5',
+    'El framework de Node para APIs grandes: módulos, inyección de dependencias, guards, pipes, validación con Zod, JWT, tests y un tutorial con eventos en vivo. Actualizada a NestJS 12.8, con ejemplos que se ejecutan de verdad.',
+  badge: 'NestJS 12.8',
   icon: 'NE',
   color: '#e0234e',
   pdf: 'guia-nestjs.pdf',

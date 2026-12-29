@@ -10,7 +10,7 @@ Cuando una Server Function se usa como `action` de un formulario o dentro de una
 // app/postulaciones/actions.ts
 'use server' // todas las funciones exportadas de este archivo son Server Functions
 
-import { revalidatePath } from 'next/cache'
+import { updateTag } from 'next/cache'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { getCurrentUser } from '@/lib/auth'
@@ -32,7 +32,7 @@ export async function createApplication(prevState: FormState, formData: FormData
   }
 
   await db.application.create({ data: { ...parsed.data, userId: user.id } })
-  revalidatePath('/postulaciones') // que la lista del Server Component se actualice
+  updateTag(`applications-${user.id}`) // Next 16: que la lista cacheada traiga la nueva ya
   return { ...initialFormState, status: 'success', message: '¡Guardada!' }
 }
 ```
@@ -88,15 +88,41 @@ Una Server Function es, en la práctica, **un endpoint HTTP público**. Cualquie
 
 ## Después de una mutación
 
-| Querés… | En Next.js |
+| Querés… | En Next.js 16 |
 | --- | --- |
-| Que una página muestre los datos nuevos | `revalidatePath('/postulaciones')` |
-| Invalidar todo lo que usa un dato con tag | `updateTag('applications')` (Next 16) |
+| Que el usuario vea su cambio apenas guarda | `updateTag('postulaciones')`: vence ya lo cacheado con esa etiqueta |
+| Actualizar en segundo plano (por ejemplo, desde un webhook) | `revalidateTag('postulaciones', 'max')` |
+| Que una página entera vuelva a pedir sus datos | `revalidatePath('/postulaciones')` (mejor las etiquetas: son más precisas) |
+| Re-renderizar la página actual sin tocar la caché | `refresh()` |
 | Llevar al usuario a otra página | `redirect('/postulaciones')` |
 | Mostrar el cambio antes de que confirme el servidor | [`useOptimistic`](#/use-optimistic) en el Client Component |
 | Mostrar errores o mensajes | El estado de [`useActionState`](#/use-action-state) |
 
-El detalle de la caché de Next.js 16 (`'use cache'`, `cacheTag`, `updateTag`) lo vemos en la Misión 4 del Job Tracker.
+Con Cache Components (Next 16), lo que se cachea lo marcás vos con `'use cache'` y `cacheTag`, y `updateTag` en la Server Action lo vence:
+
+<AntesAhora antes="Next 14/15" ahora="Next 16">
+
+```ts
+'use server'
+export async function createApplication(prev: FormState, formData: FormData) {
+  // …validar y guardar…
+  revalidatePath('/postulaciones')
+  return { ...initialFormState, status: 'success' }
+}
+```
+
+```ts
+'use server'
+export async function createApplication(prev: FormState, formData: FormData) {
+  // …validar y guardar…
+  updateTag(`applications-${user.id}`)
+  return { ...initialFormState, status: 'success' }
+}
+```
+
+</AntesAhora>
+
+El detalle de la caché (`'use cache'`, `cacheLife`, `cacheTag`, `updateTag` vs `revalidateTag`) está en la guía de Next.js: [Cache Components](#/next/cache-components) y [Server Actions y revalidación](#/next/mutaciones).
 
 ## Lo que ya sabés y vas a reutilizar
 
@@ -106,7 +132,7 @@ El detalle de la caché de Next.js 16 (`'use cache'`, `cacheTag`, `updateTag`) l
 | `useActionState(createApplication, initialFormState)` | Igual |
 | `<form action={formAction}>` con `name` y `defaultValue` | Igual, y además funciona sin JavaScript |
 | `SubmitButton` con `useFormStatus` | Igual |
-| `useOptimistic` para la lista de notas | Igual, combinado con `revalidatePath` |
+| `useOptimistic` para la lista de notas | Igual, combinado con `updateTag` |
 
 <Tip title="Próximo paso: Misión 2 del Job Tracker">
 Con esta guía ya tenés todo para la Misión 2: el formulario "Nueva postulación" con `useActionState` y una Server Function que valida, guarda y revalida la lista. Empezá copiando `NewApplicationForm.tsx` y `applications-api.ts` de esta guía y adaptándolos.

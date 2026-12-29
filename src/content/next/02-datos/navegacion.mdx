@@ -1,0 +1,83 @@
+Una app de Next se siente rápida porque la página siguiente **ya está cargada** cuando hacés clic. Eso es el prefetch de `<Link>`. En Next 16.3 a 16.5 se volvió mucho más fino: ahora decidís qué se precarga, para qué links, y qué espera al clic.
+
+<Nota>
+El prefetch solo existe en producción (`npm run build && npm start`). En `next dev` no se precarga nada, así que las navegaciones parecen más lentas de lo que van a ser.
+</Nota>
+
+## Partial Prefetching: el App Shell
+
+Con `partialPrefetching: true` (los proyectos nuevos ya lo traen), un `<Link>` normal precarga el **App Shell** de la ruta: la parte estática y cacheada que no depende de la URL exacta, con los `fallback` de los `<Suspense>`. Al hacer clic, eso aparece al instante, y lo demás llega por streaming.
+
+Una navegación tiene tres etapas:
+
+1. El `<Link>` aparece en pantalla → se precarga el **App Shell** (barato, se comparte entre todos los links a esa ruta).
+2. Opcional, con `<Link prefetch>` → también lo cacheado que depende de **esa** URL (por ejemplo, la postulación 3).
+3. Clic → se renderiza el resto.
+
+## navigation(): esto que espere al clic (16.4)
+
+Hay contenido caro que no vale la pena precargar para cada link de una lista: comentarios, historiales, recomendaciones. `await navigation()` deja todo lo que sigue **fuera** de los prefetch:
+
+```tsx
+import { navigation } from 'next/cache'
+
+async function Historial({ params }: { params: Params }) {
+  await navigation() // ← de acá para abajo, se pide recién al entrar a la página
+  const usuario = await requerirUsuario()
+  const postulacion = await getPostulacion(usuario, Number((await params).id))
+  return <ListaDeNotas notas={postulacion.historial} />
+}
+
+// en la página:
+<Suspense fallback={<p>Cargando historial…</p>}> {/* el fallback SÍ entra en el prefetch */}
+  <Historial params={params} />
+</Suspense>
+```
+
+Lo de abajo de `navigation()` puede seguir usando `'use cache'` (en una función que llama, no en el mismo componente): se cachea igual, solo que no se precarga.
+
+## prefetch="navigation": este link, todo (16.5)
+
+Para el link que el usuario muy probablemente va a tocar, al revés: que precargue **todo**, incluso lo diferido con `navigation()`:
+
+```tsx
+<Link href={`/postulaciones/${siguiente.id}`} prefetch="navigation">
+  Siguiente sin respuesta →
+</Link>
+```
+
+| Link | Precarga | Ejemplo |
+| --- | --- | --- |
+| `<Link href>` | App Shell | Cada fila de una lista larga |
+| `<Link href prefetch>` | App Shell + lo cacheado de esa URL | Los 5 primeros resultados |
+| `<Link href prefetch="navigation">` | Todo, incluso lo de `navigation()` | "Siguiente", "Continuar", el CTA principal |
+| `<Link href prefetch={false}>` | Nada | "Cerrar sesión", links que casi nadie toca |
+
+<Ojo>
+Si lo diferido lee datos del usuario (cookies), cada `prefetch="navigation"` es un render en el servidor para ese usuario y ese link. Usalo en uno o dos links por página, no en una lista.
+</Ojo>
+
+## prefetch() y connection(): las otras dos
+
+| Función | Lo que sigue… | Uso |
+| --- | --- | --- |
+| `await prefetch()` (16.4) | No entra en el App Shell, pero sí en el prefetch por link | Contenido caro que depende de la URL |
+| `await navigation()` (16.4) | No entra en ningún prefetch (salvo `prefetch="navigation"`) | Contenido caro y secundario |
+| `await connection()` | Nunca se prerenderiza ni se precarga: solo con un pedido real | Algo que tiene que ser de ese pedido (aleatorio, una API externa en vivo) |
+
+## instant: que Next te avise si una navegación no es instantánea (16.3)
+
+```tsx
+// app/postulaciones/[id]/page.tsx
+export const instant = true
+```
+
+En desarrollo, Next chequea que navegar a esa ruta muestre algo útil al instante, y si algo lo bloquea (un fetch sin cachear fuera de Suspense, por ejemplo), lo muestra en el overlay de errores. Es como un test de "esta página se siente rápida".
+
+<Tip title="Para ir más a fondo">
+Las skills oficiales `next-partial-prefetching-optimizer` y `next-cache-components-optimizer` (en `.claude/skills/`) guían a un agente para optimizar qué se precarga en cada ruta, con tests de Playwright que verifican que la navegación es instantánea.
+</Tip>
+
+<Entrevista>
+"¿Cómo hace Next para que las navegaciones sean instantáneas?" → "`<Link>` precarga la ruta cuando el link entra en pantalla. Con Partial Prefetching se precarga el App Shell, que es lo estático y cacheado, y lo dinámico llega por streaming al hacer clic. Desde la 16.4 puedo marcar contenido caro con `await navigation()` para que no se precargue, y en la 16.5, un link con `prefetch="navigation"` para el que casi seguro se va a tocar precarga todo."
+</Entrevista>

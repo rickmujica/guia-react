@@ -1,0 +1,110 @@
+Leer datos es la mitad. La otra mitad es cambiarlos: crear, editar, borrar. En Next eso se hace con **Server Actions**, y después de cambiar algo hay que decirle a la caché qué quedó viejo.
+
+## Server Actions en un minuto
+
+Una Server Action es una función async en un archivo con `'use server'` arriba (o con `'use server'` adentro). Corre en el servidor, pero la podés pasar como `action` de un `<form>` o llamar desde un Client Component. Next crea el endpoint, serializa los argumentos y hace el POST. (Las bases están en la guía de React: [Server Functions y formularios](#/react/server-functions).)
+
+```ts
+// app/postulaciones/acciones.ts
+'use server'
+
+export async function cambiarEstado(id: number, estado: Estado) {
+  const usuario = await requerirUsuario()    // 1. ¿quién es?
+  const valido = Estado.parse(estado)        // 2. validar: es un endpoint público
+  await guardarEstado(usuario, id, valido)   // 3. cambiar los datos
+  updateTag(`postulaciones-${usuario}`)      // 4. avisar a la caché
+}
+```
+
+<Ojo title="Una Server Action es un endpoint público">
+Cualquiera puede llamarla con un POST armado a mano, con los argumentos que quiera. Siempre: chequear la sesión, validar los datos (Zod) y chequear permisos. Que el botón no se muestre no protege nada.
+</Ojo>
+
+## Avisarle a la caché
+
+Después de un cambio, lo cacheado con `'use cache'` sigue mostrando lo viejo hasta que lo vencés. Hay cuatro herramientas:
+
+| Función | Qué hace | Desde dónde | Cuándo |
+| --- | --- | --- | --- |
+| **`updateTag(tag)`** (16.0) | Vence **ya** todo lo que tiene esa etiqueta. La página que se renderiza después lee lo nuevo | Solo Server Actions | Lo normal después de un formulario: el usuario tiene que ver su cambio ("read your own writes") |
+| **`revalidateTag(tag, 'max')`** | Lo marca como viejo: se sigue sirviendo lo viejo mientras se regenera en segundo plano | Server Actions y Route Handlers | Cambios que vienen de afuera (un webhook del CMS), donde unos segundos de retraso no importan |
+| **`revalidatePath('/ruta')`** | Vence todo lo de esa ruta | Server Actions y Route Handlers | Cuando no tenés etiquetas. Preferí las etiquetas: son más precisas |
+| **`refresh()`** (16.0) | Re-renderiza la página actual, **sin** tocar la caché | Solo Server Actions | Cuando cambió algo que no está cacheado, o ya venciste lo justo con una etiqueta más chica |
+
+<AntesAhora antes="revalidateTag" ahora="updateTag">
+
+```ts
+'use server'
+export async function crear(formData: FormData) {
+  await db.postulacion.create({ /* … */ })
+  revalidateTag('postulaciones', 'max')
+  redirect('/postulaciones')
+  // la lista puede mostrar la versión vieja
+  // un momento: "¿no se guardó?"
+}
+```
+
+```ts
+'use server'
+export async function crear(formData: FormData) {
+  await db.postulacion.create({ /* … */ })
+  updateTag('postulaciones')
+  redirect('/postulaciones')
+  // la lista ya trae la nueva
+}
+```
+
+</AntesAhora>
+
+`updateTag` además limpia la caché del navegador (las páginas precargadas), así que al volver atrás tampoco se ve lo viejo.
+
+## Formularios con useActionState
+
+El patrón completo de un formulario que valida en el servidor y muestra los errores, en el [tutorial](#/tutorial-formularios). La idea:
+
+```tsx
+'use client'
+const [estado, accion, pendiente] = useActionState(crearPostulacion, {})
+
+<form action={accion}>
+  <input name="empresa" defaultValue={estado.valores?.empresa} />
+  {estado.errores?.empresa && <span>{estado.errores.empresa[0]}</span>}
+  <button disabled={pendiente}>{pendiente ? 'Guardando…' : 'Guardar'}</button>
+</form>
+```
+
+La acción recibe `(estadoAnterior, formData)` y lo que devuelve es el estado nuevo. Si todo sale bien, en lugar de devolver, hace `redirect()`.
+
+Y funciona **sin JavaScript**: si el JS todavía no cargó (o falló), el `<form>` hace un POST común, Next corre la acción y devuelve la página con los errores ya renderizados.
+
+## Pasar argumentos extra: bind
+
+```tsx
+<form action={agregarNota.bind(null, postulacion.id)}>
+  <input name="texto" />
+</form>
+
+// 'use server'
+export async function agregarNota(id: number, formData: FormData) { /* … */ }
+```
+
+`bind` fija el primer argumento; el `FormData` llega después. El `id` viaja al servidor dentro del formulario: igual hay que chequear que esa postulación sea del usuario.
+
+## Desde un evento: startTransition
+
+Una Server Action se puede llamar desde un `onChange` o un `onClick`, dentro de una transición. Con [useOptimistic](#/react/use-optimistic), la UI cambia al instante y se corrige sola si falla:
+
+```tsx
+const [optimista, setOptimista] = useOptimistic(estado)
+
+function cambiar(nuevo: Estado) {
+  startTransition(async () => {
+    setOptimista(nuevo)
+    await cambiarEstado(id, nuevo)
+  })
+}
+```
+
+<Entrevista>
+"¿Cómo actualizás la UI después de una mutación en Next?" → "Con una Server Action que valida, guarda y después vence la caché. En Next 16 uso `updateTag` con la etiqueta de los datos que cambiaron, así el usuario ve su cambio en la siguiente render; `revalidateTag` con `'max'` para cambios externos donde vale stale-while-revalidate, y `refresh()` cuando solo hay que re-renderizar la página. Del lado del cliente, `useActionState` para formularios con errores y `useOptimistic` para que se sienta instantáneo."
+</Entrevista>

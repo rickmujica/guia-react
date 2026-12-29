@@ -1,0 +1,73 @@
+Vamos a construir un **tablero de postulaciones**: una app para llevar tu búsqueda laboral, con sesión, un resumen por estado, una lista con filtros, un formulario para cargar postulaciones, el detalle de cada una con su historial, y un widget de ofertas recomendadas que a veces falla. Es chica, pero tiene los problemas de una app real, y usa casi todo lo nuevo de Next 16.
+
+| Paso | Qué hacés | Lo nuevo que usás |
+| --- | --- | --- |
+| 1. [El proyecto](#/tutorial-proyecto) (este) | Crear la app, configurarla, la capa de datos y la sesión | `cacheComponents`, `partialPrefetching`, Request Insights (16.5), `proxy.ts` (16.0) |
+| 2. [El tablero y la lista](#/tutorial-listas) | Páginas con partes estáticas, cacheadas y dinámicas | `'use cache'`, `cacheTag`, `catchError` (16.3) |
+| 3. [El formulario](#/tutorial-formularios) | Cargar y editar postulaciones | Server Actions, `updateTag` (16.0), `useActionState`, `useOptimistic` |
+| 4. [El detalle](#/tutorial-detalle) | Historial, notas y "siguiente" | `navigation()` (16.4), `prefetch="navigation"` (16.5), `refresh()` |
+
+La app terminada está en `app-next/`. Podés leerla acá y correrla, o mejor: **crear la tuya desde cero** siguiendo los pasos, y usar la de la guía para comparar.
+
+## Paso 1: crear el proyecto
+
+```bash
+npx create-next-app@latest tablero --yes
+cd tablero
+npm install zod server-only
+npm run dev
+```
+
+Con `--yes` usa las opciones recomendadas: TypeScript, App Router, Turbopack, Tailwind, el alias `@/*`, y ya trae `cacheComponents` y `partialPrefetching` prendidos. (La app de la guía no usa Tailwind, para que el código se concentre en Next: los estilos son un `globals.css` común.)
+
+## Paso 2: la configuración
+
+<Source path="app-next/next.config.ts" />
+
+- **`cacheComponents`** y **`partialPrefetching`**: el modelo de Next 16 ([Cache Components](#/cache-components) y [Prefetch](#/navegacion)).
+- **`typedRoutes`**: los `href` de `<Link>` y los `redirect()` se chequean contra tus carpetas.
+- **`experimental.requestInsights`** (16.5): en `next dev`, abrí las DevTools de Next (el botón flotante abajo a la izquierda) y elegí un pedido: vas a ver cuánto tardó cada parte. Con la base "lenta" del paso 3 se nota bien.
+
+## Paso 3: los datos
+
+Una app real tendría Postgres (con Prisma o Drizzle) o llamaría a una API, como la del [tutorial de NestJS](#/nest/tutorial-api). Para no instalar nada, la del tutorial guarda todo en un archivo JSON, con una demora a propósito para que se vea qué partes de la página esperan datos.
+
+Primero, los tipos y la validación con Zod. Los mismos esquemas sirven para validar el formulario en el servidor:
+
+<Source path="app-next/lib/esquemas.ts" />
+
+Después, el acceso a los datos. `import 'server-only'` arriba hace que el build falle si alguien importa este archivo desde un Client Component (así nunca se manda al navegador código que lee archivos o la base):
+
+<Source path="app-next/lib/db.ts" />
+
+## Paso 4: la sesión y el proxy
+
+Una sesión de mentira, para practicar: el nombre que escribís al entrar, en una cookie. Lo importante es la forma: `getUsuario()` lee la cookie (y por eso el que la llama va en `<Suspense>`), y `requerirUsuario()` es el chequeo de verdad que usan las páginas y las acciones:
+
+<Source path="app-next/lib/sesion.ts" />
+
+Y `proxy.ts`, en la raíz, manda a `/entrar` a quien no tiene la cookie, recordando a dónde quería ir:
+
+<Source path="app-next/proxy.ts" />
+
+La página de entrar es un formulario con una Server Action que guarda la cookie y redirige. Fijate la validación de `desde`: sin ella, alguien podría mandarte un link `/entrar?desde=https://sitio-malo.com` y la app te llevaría ahí después de entrar (un *open redirect*).
+
+<Source path="app-next/app/acciones.ts" />
+
+<Source path="app-next/app/entrar/page.tsx" />
+
+## Paso 5: el layout
+
+El layout raíz es **estático**: entra en el App Shell que se precarga para cada ruta. Lo único que depende del pedido es el nombre del usuario (de la cookie), así que solo ese pedacito va en `<Suspense>`:
+
+<Source path="app-next/app/layout.tsx" />
+
+Si pusieras `await getUsuario()` directo en el layout, **todas** las páginas pasarían a esperar la cookie antes de mostrar nada. En desarrollo, Next te avisaría con el error "blocking route".
+
+<Probalo>
+
+1. Corré la app y entrá a `http://localhost:3000/postulaciones` sin haber entrado: el proxy te manda a `/entrar?desde=/postulaciones`.
+2. Entrá con un nombre: volvés a `/postulaciones`.
+3. Probá `http://localhost:3000/entrar?desde=https://google.com`: después de entrar, quedás en `/`.
+
+</Probalo>

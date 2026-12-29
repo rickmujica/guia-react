@@ -1,0 +1,123 @@
+Con `cacheComponents: true` (que `create-next-app` ya trae), cada parte de una página cae en una de tres categorías. Entenderlas es entender Next 16.
+
+## Los tres tipos de contenido
+
+| Tipo | Qué es | Cuándo se calcula | Cómo lo escribís |
+| --- | --- | --- | --- |
+| **Estático** | Lo que no depende de nada: títulos, textos, imports | En el **build** | Nada: es el default para código sin datos |
+| **Cacheado** | Datos que pueden tener unos minutos u horas de antigüedad | La primera vez, y después cuando vence | `'use cache'` + `cacheLife` |
+| **Dinámico** | Lo que depende del pedido: cookies, headers, `searchParams`, o datos que tienen que estar frescos | En cada pedido, y llega por **streaming** | Adentro de `<Suspense>` |
+
+Next junta lo estático y lo cacheado en un **shell** que se sirve al instante (desde el CDN si querés), con los `fallback` de los `<Suspense>` en los huecos. Después, por la misma respuesta, llega lo dinámico. Eso es **Partial Prerendering**: una sola página, parte estática y parte dinámica.
+
+```tsx
+export default function Tablero() {
+  return (
+    <>
+      <h1>Tu búsqueda</h1>                       {/* estático: va en el build */}
+      <Suspense fallback={<ResumenCargando />}>  {/* el fallback también va en el build */}
+        <Resumen />                              {/* lee la cookie: dinámico, por streaming */}
+      </Suspense>
+    </>
+  )
+}
+```
+
+<Ojo title="Si te olvidás el Suspense">
+Si un componente lee cookies, `searchParams` o hace un fetch sin cachear y no está dentro de un `<Suspense>`, Next te avisa en desarrollo con el error **blocking route** ("esta ruta bloquea el render"). La solución es casi siempre una de dos: envolverlo en `<Suspense>`, o cachearlo con `'use cache'`.
+</Ojo>
+
+## 'use cache': cachear funciones y componentes
+
+`'use cache'` va arriba del cuerpo de una función async (o de un componente, o de todo un archivo). Next guarda lo que devuelve, con una clave armada con **los argumentos** y las variables que captura:
+
+<Source path="app-next/lib/datos.ts" />
+
+Tres cosas para notar:
+
+1. **El usuario es un argumento**, así que es parte de la clave: cada usuario tiene sus entradas. Leés la cookie *afuera* y pasás el valor: adentro de `'use cache'` no se puede llamar a `cookies()` ni a `headers()`.
+2. **`cacheLife('hours')`** dice cuánto vive. Recomendado: ponerlo siempre.
+3. **`cacheTag(...)`** le pone etiquetas, para vencerlas desde una Server Action con `updateTag` ([siguiente capítulo](#/mutaciones)).
+
+### Los perfiles de cacheLife
+
+| Perfil | `stale` (el navegador lo usa sin preguntar) | `revalidate` (se regenera en segundo plano) | `expire` (se descarta) |
+| --- | --- | --- | --- |
+| `default` | 5 min | 15 min | nunca |
+| `seconds` | 30 s | 1 s | 1 min |
+| `minutes` | 5 min | 1 min | 1 h |
+| `hours` | 5 min | 1 h | 1 día |
+| `days` | 5 min | 1 día | 1 semana |
+| `weeks` | 5 min | 1 semana | 30 días |
+| `max` | 5 min | 30 días | 1 año |
+
+O a medida: `cacheLife({ stale: 60, revalidate: 300, expire: 3600 })`. Una caché muy corta (`seconds`, o `expire` de menos de 5 minutos) no entra en el shell: se trata como dinámica.
+
+### Las variantes
+
+| Directiva | Dónde guarda | Para qué |
+| --- | --- | --- |
+| `'use cache'` | En la memoria del servidor | Lo normal. En serverless, cada instancia tiene la suya |
+| `'use cache: remote'` | En una caché compartida (Redis, la Runtime Cache de Vercel) | Datos caros de calcular, compartidos entre instancias. Desde la 16.5 sobreviven a los deploys |
+| `'use cache: private'` | Solo en el navegador de ese usuario | Datos que leen cookies directamente y querés que entren en el prefetch |
+
+## Datos del pedido: siempre en Suspense
+
+Las APIs que dependen del pedido son `cookies()`, `headers()`, `searchParams`, `params` (salvo con `generateStaticParams`) y `connection()`. El componente que las usa va dentro de `<Suspense>`, y **lo más abajo posible**, para que el resto de la página siga siendo estático:
+
+<AntesAhora antes="Todo dinámico" ahora="Solo lo necesario">
+
+```tsx
+// layout.tsx
+export default async function Layout({ children }) {
+  const usuario = await getUsuario() // cookie
+  return (
+    <body>
+      <header>Hola, {usuario}</header>
+      {children}
+    </body>
+  )
+}
+```
+
+```tsx
+// layout.tsx
+export default function Layout({ children }) {
+  return (
+    <body>
+      <header>
+        <Suspense fallback="…">
+          <Usuario /> {/* solo esto lee la cookie */}
+        </Suspense>
+      </header>
+      {children}
+    </body>
+  )
+}
+```
+
+</AntesAhora>
+
+## Valores aleatorios y fechas
+
+`Math.random()`, `Date.now()` o `crypto.randomUUID()` dan algo distinto cada vez. En un componente, Next te pide que digas qué querés:
+
+```tsx
+import { io } from 'next/cache'
+
+async function IdDePedido() {
+  await io()                    // "esto es por pedido" (y va en Suspense)
+  return <p>{crypto.randomUUID()}</p>
+}
+
+async function FechaDelBuild() {
+  'use cache'                   // "esto se calcula una vez y se cachea"
+  return <p>{new Date().toISOString()}</p>
+}
+```
+
+Si tiene que esperar a un pedido real (nunca en el build ni en un prefetch), `await connection()` de `next/server`.
+
+<Entrevista>
+"¿Cómo funciona la caché en Next 16?" → "Con Cache Components, todo es dinámico por defecto. Marco con `'use cache'` las funciones o componentes que pueden cachearse, les doy una vida con `cacheLife` y etiquetas con `cacheTag`. Los argumentos son parte de la clave. Lo que depende del pedido, como cookies o searchParams, va dentro de Suspense: Next sirve al instante un shell con lo estático y lo cacheado, y lo dinámico llega por streaming. Eso es Partial Prerendering."
+</Entrevista>

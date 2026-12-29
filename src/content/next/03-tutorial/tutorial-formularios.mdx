@@ -1,0 +1,51 @@
+Ahora, cambiar datos: cargar una postulación nueva y moverla de estado. Todo con Server Actions, sin escribir un solo endpoint de API.
+
+## Paso 10: las Server Actions
+
+Todas las acciones de las postulaciones, en un archivo con `'use server'` arriba:
+
+<Source path="app-next/app/postulaciones/acciones.ts" />
+
+Cada acción sigue los mismos pasos: **sesión** (`requerirUsuario`), **validación** (Zod), **cambio** y **aviso a la caché**:
+
+- `crearPostulacion` devuelve los errores si la validación falla (con lo que el usuario escribió, para no borrarle el formulario). Si sale bien, llama a **`updateTag`** y redirige al detalle. Como `updateTag` vence la caché *ya*, el detalle, la lista y el resumen del tablero muestran la postulación nueva en el siguiente render.
+- `cambiarEstado` recibe argumentos comunes (no un `FormData`): la llama un Client Component.
+- `agregarNota` la vemos en el [paso siguiente](#/tutorial-detalle).
+
+<Ojo>
+`redirect()` funciona lanzando un error especial: va **afuera** de cualquier `try/catch`, al final de la acción.
+</Ojo>
+
+## Paso 11: el formulario con useActionState
+
+La página es estática (no lee nada del pedido), y el formulario es un Client Component:
+
+<Source path="app-next/app/postulaciones/nueva/page.tsx" />
+
+<Source path="app-next/app/postulaciones/nueva/Formulario.tsx" />
+
+`useActionState` conecta el formulario con la acción: le pasa el estado anterior y el `FormData`, y lo que la acción devuelve pasa a ser `estado`. `pendiente` es `true` mientras se envía.
+
+Probá cargar una postulación con empresa "X", puesto "QA" y salario 500: los tres errores aparecen debajo de cada campo, y los valores siguen escritos. Con datos válidos, te lleva al detalle de la nueva.
+
+<Tip title="Funciona sin JavaScript">
+Desactivá JavaScript en el navegador (DevTools → Settings → Debugger → Disable JavaScript) y cargá una postulación: funciona igual. El `<form>` hace un POST común, Next corre la acción en el servidor y devuelve la página ya renderizada con los errores, o redirige. Es *progressive enhancement*, y viene gratis con las Server Actions.
+</Tip>
+
+## Paso 12: cambiar el estado al instante con useOptimistic
+
+En el detalle, un `<select>` cambia el estado. Esperar a que el servidor guarde se sentiría lento, así que la UI cambia **antes**:
+
+<Source path="app-next/app/postulaciones/[id]/CambiarEstado.tsx" />
+
+1. `setOptimista(nuevo)`: el select muestra el valor nuevo ya (y se pone semitransparente mientras guarda).
+2. `await cambiarEstado(id, nuevo)`: la Server Action guarda y llama a `updateTag`.
+3. Al terminar la transición, Next trae los datos nuevos del servidor, `estado` (la prop) se actualiza, y el valor optimista se reemplaza por el real. Si la acción falló, vuelve solo al anterior.
+
+<Probalo>
+
+1. Pasá una postulación a "Entrevista" y volvé al tablero: el número de "Entrevista" ya subió (lo venció `updateTag`).
+2. Agregá un campo "Link a la oferta" (`url`): en el esquema de Zod con `z.url()`, en el formulario y en el detalle.
+3. Agregá un botón "Borrar" en el detalle, con una Server Action `borrarPostulacion(id)` que use `updateTag` y redirija a la lista.
+
+</Probalo>

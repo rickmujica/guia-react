@@ -1,0 +1,174 @@
+| | |
+| --- | --- |
+| **Versión** | **NestJS 12.8.0** |
+| **Fecha** | **29 de diciembre de 2026** |
+| Versión anterior de esta guía | 12.5.1 (16 de noviembre de 2026) |
+| Node mínimo | 20.19 o 22.12 (las salidas de la guía son de Node 24) |
+| Versión con soporte anterior | Nest 11 (`legacy`, 11.2.16) |
+
+Este capítulo junta lo que cambió en Nest 12 desde que se escribió la guía, más lo que ya traía la 12 y conviene conocer. Al final hay un [tutorial](#/tutorial-api) que usa casi todo en una API que funciona de verdad.
+
+## La línea de tiempo de Nest 12
+
+| Versión | Fecha | Lo principal |
+| --- | --- | --- |
+| 12.0 | 27/08/2026 | Paquetes ESM, validación con Standard Schema (Zod, Valibot, ArkType), Vitest y oxlint en `nest new`, `errorCode` en las excepciones, logs con parámetros estructurados, `@nestjs/observe` |
+| 12.1 | 23/09/2026 | Cookies sin librerías, protección CSRF y cabeceras de seguridad incluidas |
+| 12.2 a 12.5 | oct. y nov. 2026 | Mejoras y correcciones; con la 12.5.1 se escribió la guía |
+| 12.6 | 20/11/2026 | El tipo de la app sale del adaptador, apagado prolijo de WebSockets y gRPC, menos overhead por pedido |
+| 12.7 | 15/12/2026 | Endurecimiento: límites de tamaño, uploads más estrictos, más errores detectados al arrancar |
+| **12.8** | **29/12/2026** | SSE que respeta tus `id` al reconectar, más opciones de uploads, orden de los hooks de módulos globales |
+
+## Lo nuevo de la 12.8
+
+### Server-Sent Events que se pueden retomar
+
+Con SSE el servidor empuja eventos al navegador por una conexión HTTP abierta (`@Sse()` en Nest, `EventSource` en el front). Si la conexión se corta, `EventSource` se reconecta solo y manda el header **`Last-Event-ID`** con el último `id` que recibió, para que el servidor le mande lo que se perdió.
+
+En la 12.8 Nest respeta los `id` que ponés vos en cada `MessageEvent`, incluso cuando el cliente vuelve con `Last-Event-ID`: así podés usar el número de evento de tu base de datos como cursor.
+
+```ts
+@Sse('eventos')
+eventos(@Headers('last-event-id') ultimoId?: string): Observable<MessageEvent> {
+  return this.servicio.eventosDesde(Number(ultimoId ?? 0)).pipe(
+    map((e) => ({ id: String(e.secuencia), type: e.tipo, data: e.datos })),
+  )
+}
+```
+
+En el [tutorial](#/tutorial-en-vivo) lo ves funcionando, con un corte y una reconexión.
+
+### Más control sobre los uploads
+
+`FileInterceptor` y compañía aceptan nuevas opciones de Multer, y el archivo trae dónde se guardó:
+
+```ts
+@UseInterceptors(FileInterceptor('cv', {
+  limits: { fileSize: 2 * 1024 * 1024 },
+  defCharset: 'utf8',          // nuevo: charset de los campos de texto
+  streamHandler: (req, busboy) => busboy.end(req.rawBody), // nuevo: Cloud Functions / Firebase
+}))
+subir(@UploadedFile() cv: Express.Multer.File) {
+  return { guardadoEn: cv.path } // con diskStorage
+}
+```
+
+### Otros cambios de la 12.8
+
+- Los hooks del ciclo de vida (`onModuleInit`, `onApplicationShutdown`…) de los **módulos globales corren primero**, en orden de registro. Antes, un módulo que usaba la conexión a la base en su `onModuleInit` podía correr antes que el módulo de la base.
+- Nest **avisa** si agregás un guard, pipe o interceptor global **después** de `app.init()`: ya no se aplica a las rutas registradas.
+- Al apagar, cierra también las conexiones que el navegador abrió de antemano y nunca usó (antes de Node 26.4, `server.close()` las esperaba).
+- `FileTypeValidator` reconoce un SVG como XML.
+
+## La 12.7: más estricta (ojo al actualizar)
+
+La 12.7 no trae APIs nuevas sino un **endurecimiento**: cosas que antes pasaban en silencio ahora fallan. Si actualizás un proyecto, corré los tests:
+
+- **Uploads**: los nombres de campos anidados (`a[b][c]`) se cortan en 5 niveles, un nombre de archivo con un carácter NUL da 400, y `ParseFilePipe` valida archivo por archivo.
+- **Validación**: `FileTypeValidator` sin tipo rechaza todo, y `ParseArrayPipe({ items: String })` rechaza arrays u objetos adentro.
+- **Guards**: uno que devuelve un Observable que termina sin valor ahora **niega** el acceso.
+- **Arranque**: la app no arranca si hay un middleware inválido, un `host` de controlador que no es string ni RegExp, o ciertas rutas en conflicto. Mejor enterarse al arrancar que en producción.
+- **Apagado**: `app.close()` cierra también los microservicios conectados, y Express y Fastify cierran las conexiones keep-alive.
+- **Microservicios**: límite de tamaño de mensaje (`maxMessageSize`, 16 MiB por defecto) en TCP, Redis, MQTT y RabbitMQ.
+
+## La 12.6: el tipo de la app sale solo
+
+Antes, para usar métodos propios de Express o Fastify había que pasar el tipo a mano. Ahora sale del adaptador:
+
+<AntesAhora antes="Nest 12.5" ahora="Nest 12.6">
+
+```ts
+const app = await NestFactory.create<NestExpressApplication>(
+  AppModule,
+  new ExpressAdapter(),
+)
+app.useBodyParser('json', { limit: '10kb' })
+```
+
+```ts
+const app = await NestFactory.create(
+  AppModule,
+  new ExpressAdapter(), // o new FastifyAdapter()
+)
+app.useBodyParser('json', { limit: '10kb' }) // ✓ tipado
+```
+
+</AntesAhora>
+
+Además, el adaptador de WebSockets `ws` aprendió a **apagarse prolijo**: deja de aceptar conexiones, espera los mensajes en curso y cierra los sockets con el código 1001.
+
+```ts
+app.useWebSocketAdapter(new WsAdapter(app, { gracefulShutdown: true, gracePeriod: 10_000 }))
+```
+
+## Lo de Nest 12 que no estaba en la guía
+
+La guía ya usaba ESM, Vitest y `StandardSchemaValidationPipe` con Zod (ver [Pipes y validación](#/validacion)). Esto también es de Nest 12 y vale la pena:
+
+### Seguridad incluida: CSRF y cabeceras (12.1)
+
+```ts
+app.useSecurityHeaders()          // las mismas cabeceras que helmet 8, sin instalar helmet
+app.enableCsrfProtection({        // rechaza POST/PUT/PATCH/DELETE que vienen de otro sitio
+  trustedOrigins: ['https://admin.ejemplo.com'],
+})
+```
+
+La protección CSRF no usa tokens: mira el header `Sec-Fetch-Site` que mandan todos los navegadores modernos (y, si falta, compara `Origin` con `Host`). Un `curl` o un servidor, que no mandan esos headers, pasan. Lo probamos en el [tutorial](#/tutorial-api).
+
+### Cookies sin cookie-parser (12.1)
+
+```ts
+@Get('preferencias')
+preferencias(@Cookies('tema') tema?: string) {
+  return { tema: tema ?? 'claro' }
+}
+```
+
+`@Cookies()` funciona igual en Express y Fastify. Con `NestFactory.create(AppModule, { cookies: { secret } })` también podés leer cookies firmadas con `@SignedCookies()`.
+
+### Errores con código (12.0)
+
+```ts
+throw new ConflictException('Ya te postulaste a ese puesto', { errorCode: 'POSTULACION_REPETIDA' })
+// → 409 {"message":"Ya te postulaste a ese puesto","error":"Conflict","statusCode":409,"errorCode":"POSTULACION_REPETIDA"}
+```
+
+El front decide qué mostrar según `errorCode`, sin comparar textos que pueden cambiar o traducirse.
+
+### Logs con parámetros estructurados (12.0)
+
+```ts
+this.logger.log('Postulación creada', { id: 3, empresa: 'Pagos Sur' })
+// texto: LOG [PostulacionesService] Postulación creada { id: 3, empresa: 'Pagos Sur' }
+// JSON (new ConsoleLogger({ json: true })): {"message":"Postulación creada","params":{"id":3,"empresa":"Pagos Sur"},…}
+```
+
+En JSON, los parámetros van en `params` (o en la raíz con `flattenParams: true`): los podés filtrar en Datadog, Grafana o CloudWatch.
+
+### Y además
+
+- **`@SseSignal()`**: un `AbortSignal` que se aborta cuando el cliente de un SSE se desconecta, para liberar recursos.
+- **Rutas en conflicto**: Nest detecta dos rutas que se pisan (`routeConflictPolicy` en las opciones de la app).
+- **`@nestjs/observe`**: SDK de observabilidad (trazas, errores, logs) que se engancha con la opción `instrument`.
+- **CLI**: `nest new` pregunta ESM o CommonJS, Rspack para monorepos, `nest build --no-type-check` y `nest upgrade` para actualizar.
+
+## Cómo actualizar
+
+Todos los paquetes `@nestjs/*` del mismo número juntos:
+
+```bash
+npm install @nestjs/common@^12.8.0 @nestjs/core@^12.8.0 @nestjs/platform-express@^12.8.0 @nestjs/testing@^12.8.0
+# o, con el CLI de Nest 12:
+nest upgrade
+```
+
+Desde Nest 11 o 10, leé además la guía de migración oficial: el cambio grande es ESM (ver la [chuleta](#/chuleta)).
+
+<Tip title="Skills oficiales para tu agente">
+Nest publica skills oficiales para agentes como Claude Code (`nestjs/agent-skills`): cómo crear features, auth, datos, tests y producción con las convenciones de Nest 12. Están en `.claude/skills/` de este repo y se instalan en cualquier proyecto con `npx skills add nestjs/agent-skills`.
+</Tip>
+
+<Entrevista>
+"¿Qué cambió en Nest 12?" → "Los paquetes pasaron a ESM y `nest new` crea proyectos ESM con Vitest. Se puede validar con cualquier librería de Standard Schema, como Zod, poniendo el esquema en `@Body({ schema })`. Trae protección CSRF, cabeceras de seguridad y cookies sin librerías aparte, excepciones con `errorCode` y logs estructurados. En las últimas versiones, la 12.6 infiere el tipo de la app del adaptador y la 12.7 endureció la validación de uploads y el arranque."
+</Entrevista>

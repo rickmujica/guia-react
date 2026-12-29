@@ -1,0 +1,52 @@
+Algo va a fallar: la base, una API externa, un bug. Next tiene tres herramientas para que un error no rompa la app entera.
+
+## notFound(): "no existe" no es un error
+
+```tsx
+import { notFound } from 'next/navigation'
+
+const postulacion = await getPostulacion(usuario, id)
+if (!postulacion) notFound() // muestra el not-found.tsx más cercano, con status 404
+```
+
+`notFound()`, `redirect()`, `forbidden()` y `unauthorized()` funcionan lanzando un error especial que Next atrapa. Por eso **no los pongas dentro de un `try/catch`**, o tu `catch` se los come.
+
+## error.tsx: el boundary de una ruta
+
+Un `error.tsx` en una carpeta atrapa los errores de esa ruta y de las de abajo, y muestra su contenido en lugar de la página. Tiene que ser Client Component:
+
+<Source path="app-next/app/postulaciones/error.tsx" />
+
+Desde la **16.3**, recibe **`retry()`**: vuelve a pedir los datos al servidor y re-renderiza. El viejo `reset()` sigue existiendo, pero solo re-renderiza en el cliente con lo que ya tenía (si el error venía del servidor, vuelve a fallar).
+
+<Ojo title="No le pongas Error de nombre">
+Si el componente se llama `Error`, tapa al `Error` de JavaScript y `error instanceof Error` deja de funcionar. Llamalo `ErrorDePostulaciones` o similar.
+</Ojo>
+
+## catchError(): un boundary para cualquier componente (16.3)
+
+`error.tsx` es por ruta: si falla un widget del tablero, se cae todo el tablero. `catchError()` arma un error boundary que ponés donde quieras:
+
+<Source path="app-next/componentes/ErrorDeWidget.tsx" />
+
+```tsx
+<ErrorDeWidget titulo="Ofertas recomendadas">
+  <Suspense fallback={<p>Buscando ofertas…</p>}>
+    <Recomendadas /> {/* si falla, solo este cuadro muestra el error */}
+  </Suspense>
+</ErrorDeWidget>
+```
+
+La función que le pasás recibe **las props** del wrapper (acá, `titulo`) y la **info del error** (`error`, `retry`, `reset`). Comparado con un `ErrorBoundary` de clase hecho a mano:
+
+- `retry()` vuelve a pedir al servidor (dentro de una transición, sin perder el estado del resto de la página).
+- No se traga los `redirect()` ni los `notFound()`.
+- Se limpia solo al navegar a otra ruta.
+
+## global-error.tsx
+
+Si falla el layout raíz, no hay `error.tsx` que lo atrape: para eso está `app/global-error.tsx`, que reemplaza todo el `<html>`. Es raro necesitarlo, pero en producción conviene tenerlo con un mensaje decente.
+
+<Entrevista>
+"¿Cómo manejás errores en el App Router?" → "`notFound()` para lo que no existe, que da 404 sin ser un error. `error.tsx` por ruta, que es un error boundary; desde Next 16.3 recibe `retry()`, que vuelve a pedir los datos al servidor. Y para que un widget que falla no tire abajo toda la página, `catchError()` de `next/error`, que arma un boundary para cualquier componente. Nunca meto `redirect` o `notFound` en un try/catch."
+</Entrevista>

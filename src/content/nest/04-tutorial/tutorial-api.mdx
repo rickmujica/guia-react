@@ -1,0 +1,153 @@
+Un tutorial corto para practicar lo nuevo de Nest 12 en algo que se parece a un proyecto real: la **API de un tablero de postulaciones**. Es el backend que usaría un front como el del [tutorial de Next.js](#/next/tutorial-proyecto): listar postulaciones, crear una nueva, moverla de estado y avisar los cambios en vivo.
+
+En dos capítulos:
+
+1. **Este**: la API REST con validación con Zod, errores con `errorCode`, logs estructurados, el tipo de la app inferido (12.6) y la seguridad incluida (CSRF y cabeceras, 12.1).
+2. **[El siguiente](#/tutorial-en-vivo)**: notificaciones en vivo con Server-Sent Events que se retoman después de un corte (12.8) y el apagado prolijo.
+
+Todo el código está en `src/demos/nest/04-tutorial/`, y las respuestas de abajo son **de verdad**: las genera `npm run salidas:nest`.
+
+## Paso 1: los esquemas
+
+Primero, qué datos entran. Con Zod, el esquema valida y además da el tipo de TypeScript, así no se escriben dos veces:
+
+```ts
+export const Estado = z.enum(['postulado', 'entrevista', 'oferta', 'rechazado'])
+
+export const NuevaPostulacion = z.strictObject({
+  empresa: z.string().trim().min(2, 'La empresa tiene que tener al menos 2 letras'),
+  puesto: z.string().trim().min(3, 'El puesto tiene que tener al menos 3 letras'),
+  salarioUsd: z.number().int().min(1000, 'El salario tiene que ser de al menos USD 1000').nullable().default(null),
+})
+export type NuevaPostulacion = z.infer<typeof NuevaPostulacion>
+```
+
+`strictObject` rechaza campos de más (nadie puede mandar `"estado": "oferta"` al crear), y `default(null)` completa lo que falta.
+
+## Paso 2: el servicio
+
+El servicio tiene la lógica y no sabe nada de HTTP. Guarda las postulaciones en memoria (en un proyecto real, un repositorio con la base de datos, como en [Capas y base de datos](#/base-de-datos)) y tiene dos novedades de Nest 12:
+
+- **`errorCode`** en la excepción: el front recibe `"errorCode": "POSTULACION_REPETIDA"` y decide qué mostrar, sin comparar textos.
+- **Parámetros estructurados** en el log: el objeto del final no se convierte en texto; en JSON va en un campo aparte.
+
+```ts
+crear(datos: NuevaPostulacion) {
+  const repetida = this.postulaciones.some(/* misma empresa y puesto */)
+  if (repetida) {
+    throw new ConflictException(`Ya te postulaste a ${datos.puesto} en ${datos.empresa}`, {
+      errorCode: 'POSTULACION_REPETIDA',
+    })
+  }
+  const postulacion = { id: this.postulaciones.length + 1, estado: 'postulado', ...datos }
+  this.postulaciones.push(postulacion)
+  this.logger.log('Postulación creada', { id: postulacion.id, empresa: postulacion.empresa })
+  this.avisar('creada', postulacion) // para el capítulo siguiente
+  return postulacion
+}
+```
+
+## Paso 3: el controlador
+
+Solo HTTP: qué ruta, qué parámetros (con su esquema) y qué método del servicio llamar.
+
+```ts
+@Controller('postulaciones')
+export class PostulacionesController {
+  constructor(private readonly servicio: PostulacionesService) {}
+
+  @Get()
+  listar(@Query({ schema: Filtros }) { estado }: z.infer<typeof Filtros>) {
+    return this.servicio.listar(estado)
+  }
+
+  @Post()
+  crear(@Body({ schema: NuevaPostulacion }) datos: NuevaPostulacion) {
+    return this.servicio.crear(datos)
+  }
+
+  @Patch(':id/estado')
+  @HttpCode(200)
+  cambiarEstado(@Param('id', { schema: Id }) id: number, @Body({ schema: CambioDeEstado }) { estado }) {
+    return this.servicio.cambiarEstado(id, estado)
+  }
+}
+```
+
+El archivo completo (esquemas, servicio, controlador y módulo) es `postulaciones.ts`, arriba del ejemplo que sigue.
+
+## Paso 4: la app, segura desde el arranque
+
+En `main.ts` (acá, `app.ts`) se arma la app. Fijate en tres cosas nuevas:
+
+1. `NestFactory.create(AppModule, new ExpressAdapter())` devuelve una app de Express **tipada sin genéricos** (12.6), por eso `app.useBodyParser(…)` compila.
+2. `app.useSecurityHeaders()` pone las cabeceras de helmet sin instalar helmet (12.1).
+3. `app.enableCsrfProtection()` rechaza pedidos que cambian datos y vienen de otro sitio (12.1).
+
+<Source path="src/demos/nest/04-tutorial/app.ts" />
+
+## Probala
+
+Primero lo normal: listar, filtrar, crear, y los errores de validación, de duplicado y de "no existe":
+
+<Api archivo="nest/04-tutorial/app.ts" extra={['nest/04-tutorial/postulaciones.ts']}>
+
+```http
+GET /postulaciones
+GET /postulaciones?estado=entrevista
+POST /postulaciones {"empresa": "Pagos Sur", "puesto": "React Native Developer", "salarioUsd": 3200}
+POST /postulaciones {"empresa": "Nubelia", "puesto": "frontend react senior"}
+POST /postulaciones {"empresa": "X", "puesto": "QA", "salarioUsd": 500, "estado": "oferta"}
+PATCH /postulaciones/1/estado {"estado": "oferta"}
+PATCH /postulaciones/9/estado {"estado": "oferta"}
+```
+
+</Api>
+
+Los dos errores de negocio traen su `errorCode`. El de validación trae un mensaje por campo, y la consola muestra el log con sus parámetros: `Postulación creada { id: 3, empresa: 'Pagos Sur' }`.
+
+### Las cabeceras de seguridad
+
+Cualquier respuesta, incluso un 404, sale con las cabeceras que antes ponía helmet: una Content-Security-Policy, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, etc. Y ya no está `X-Powered-By: Express`, que le cuenta a un atacante qué servidor usás.
+
+<Api archivo="nest/04-tutorial/app.ts" headers="content-security-policy, x-content-type-options, strict-transport-security, x-frame-options, referrer-policy, cross-origin-opener-policy, x-powered-by">
+
+```http
+GET /no-existe
+```
+
+</Api>
+
+### CSRF: quién puede cambiar datos
+
+Un ataque CSRF es una página de otro sitio que hace que **tu** navegador, con **tus** cookies, mande un POST a la API. Los navegadores avisan de dónde sale cada pedido con el header `Sec-Fetch-Site`, y Nest lo usa:
+
+<Api archivo="nest/04-tutorial/app.ts">
+
+```http
+POST /postulaciones [Sec-Fetch-Site: cross-site] [Origin: https://sitio-malo.com] {"empresa": "Sitio Malo", "puesto": "Phishing"}
+POST /postulaciones [Sec-Fetch-Site: same-site] [Origin: http://localhost:5173] {"empresa": "Mate Cloud", "puesto": "Frontend Junior"}
+POST /postulaciones [Sec-Fetch-Site: same-origin] {"empresa": "Delta Pay", "puesto": "Staff Engineer"}
+GET /postulaciones [Sec-Fetch-Site: cross-site] [Origin: https://sitio-malo.com]
+POST /postulaciones {"empresa": "Script", "puesto": "Sin navegador"}
+```
+
+</Api>
+
+1. Desde otro sitio: **403**, antes de llegar al controlador.
+2. Desde el front de Vite (`localhost:5173`): pasa, porque está en `trustedOrigins` (junto con el de Next, `localhost:3000`).
+3. Desde la misma página: pasa.
+4. Un `GET` siempre pasa: leer no cambia nada (por eso un GET nunca tiene que modificar datos).
+5. Sin esos headers (un script, `curl`, otro servidor): pasa. CSRF es un ataque a navegadores; los clientes que no son navegadores se protegen con autenticación.
+
+<Ojo title="CORS no es protección CSRF">
+CORS decide si el JavaScript de otro sitio puede **leer** la respuesta, pero el POST igual llega y se ejecuta. Por eso Nest pide listar en `trustedOrigins` también los orígenes que ya están en `enableCors`: son dos cosas distintas.
+</Ojo>
+
+<Probalo title="Ejercicios">
+
+1. Agregá un `DELETE /postulaciones/:id` que responda 204 y lance `NotFoundException` con `errorCode: 'NO_EXISTE'` si no existe.
+2. Agregá `@Cookies('orden') orden?: string` a `listar()` y ordená por empresa si vale `empresa`. Probalo con `GET /postulaciones [Cookie: orden=empresa]`.
+3. Cambiá el logger por `new ConsoleLogger({ json: true })` y mirá cómo sale `Postulación creada` con sus `params`.
+
+</Probalo>

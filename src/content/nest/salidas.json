@@ -1,8 +1,13 @@
 {
- "node": "v24.22.3",
+ "node": "v24.24.0",
  "express": "5.3.0",
- "nest": "12.5.1",
+ "nest": "12.8.0",
  "scripts": {
+  "nest/04-tutorial/en-vivo.ts": {
+   "stdout": "[Nest] 4242  - 18/11/2026, 10:00:00     LOG [NestFactory] Starting Nest application...\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [InstanceLoader] AppModule dependencies initialized\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [InstanceLoader] PostulacionesModule dependencies initialized\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RoutesResolver] PostulacionesController {/postulaciones}:\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones, GET} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones, POST} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones/:id/estado, PATCH} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones/eventos, GET} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [NestApplication] Nest application successfully started\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [PostulacionesController] Cliente conectado { desde: 0 }\n[pestaña 1] conectado: 200 text/event-stream\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [PostulacionesService] Postulación creada { id: 3, empresa: 'Pagos Sur' }\nPOST /postulaciones → 201 {\"id\":3,\"estado\":\"postulado\",\"empresa\":\"Pagos Sur\",\"puesto\":\"React Native Developer\",\"salarioUsd\":3200}\n[pestaña 1] event: creada | id: 1 | data: {\"id\":3,\"estado\":\"postulado\",\"empresa\":\"Pagos Sur\",\"puesto\":\"React Native Developer\",\"salarioUsd\":3200}\nPATCH /postulaciones/1/estado → 200 {\"id\":1,\"empresa\":\"Nubelia\",\"puesto\":\"Frontend React Senior\",\"salarioUsd\":4000,\"estado\":\"oferta\"}\n[pestaña 1] event: estado | id: 2 | data: {\"id\":1,\"empresa\":\"Nubelia\",\"puesto\":\"Frontend React Senior\",\"salarioUsd\":4000,\"estado\":\"oferta\"}\n\n— Se corta el wifi de la pestaña 1 (el último id que vio fue 2) —\n\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [PostulacionesController] Cliente desconectado\nPATCH /postulaciones/3/estado → 200 {\"id\":3,\"estado\":\"entrevista\",\"empresa\":\"Pagos Sur\",\"puesto\":\"React Native Developer\",\"salarioUsd\":3200}\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [PostulacionesController] Cliente conectado { desde: 2 }\n[pestaña 1 reconectada] conectado: 200 text/event-stream\n[pestaña 1 reconectada] event: estado | id: 3 | data: {\"id\":3,\"estado\":\"entrevista\",\"empresa\":\"Pagos Sur\",\"puesto\":\"React Native Developer\",\"salarioUsd\":3200}\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [PostulacionesController] Cliente desconectado\n\nAPI cerrada\n",
+   "stderr": "",
+   "codigo": 0
+  },
   "nest/03-app/config/config.ts": {
    "stdout": "Conectando a mysql://localhost:3306/empleos (puerto de la API: 8080)\nNODE_ENV = development\n",
    "stderr": "",
@@ -10,7 +15,7 @@
   },
   "nest/03-app/config/config.ts .env.incompleto": {
    "stdout": "",
-   "stderr": "file://~/proyecto/dist/03-app/config/config.js:40\n        throw new Error(`Configuración inválida:\\n${z.prettifyError(resultado.error)}`);\n              ^\n\nError: Configuración inválida:\n✖ Invalid input: expected number, received NaN\n  → at PUERTO\n✖ Invalid input: expected string, received undefined\n  → at DB_URL\n✖ JWT_SECRET tiene que tener al menos 16 caracteres\n  → at JWT_SECRET\n    at Object.validar [as validate] (file://~/proyecto/dist/03-app/config/config.js:40:15)\n    at ConfigModule.loadEnv (file://~/guia-react/node_modules/@nestjs/config/dist/config.module.js:135:48)\n    at ConfigModule.forRoot (file://~/guia-react/node_modules/@nestjs/config/dist/config.module.js:47:33)\n    at file://~/proyecto/dist/03-app/config/config.js:49:26\n\nNode.js v24.22.3\n",
+   "stderr": "file://~/proyecto/dist/03-app/config/config.js:40\n        throw new Error(`Configuración inválida:\\n${z.prettifyError(resultado.error)}`);\n              ^\n\nError: Configuración inválida:\n✖ Invalid input: expected number, received NaN\n  → at PUERTO\n✖ Invalid input: expected string, received undefined\n  → at DB_URL\n✖ JWT_SECRET tiene que tener al menos 16 caracteres\n  → at JWT_SECRET\n    at Object.validar [as validate] (file://~/proyecto/dist/03-app/config/config.js:40:15)\n    at ConfigModule.validateEnv (file://~/guia-react/node_modules/@nestjs/config/dist/config.module.js:212:28)\n    at ConfigModule.loadEnv (file://~/guia-react/node_modules/@nestjs/config/dist/config.module.js:138:33)\n    at ConfigModule.loadEnvInOrder (file://~/guia-react/node_modules/@nestjs/config/dist/config.module.js:118:20)\n    at ConfigModule.forRoot (file://~/guia-react/node_modules/@nestjs/config/dist/config.module.js:54:49)\n    at file://~/proyecto/dist/03-app/config/config.js:49:26\n\nNode.js v24.24.0\n",
    "codigo": 1
   },
   "nest/03-app/produccion/apagado.ts": {
@@ -30,7 +35,7 @@
   },
   "nest/01-fundamentos/modulos/sin-exportar.ts": {
    "stdout": "OfertasService creado\n",
-   "stderr": "[Nest] 4242  - 18/11/2026, 10:00:00   ERROR [ExceptionHandler] UnknownDependenciesException [Error]: Nest can't resolve dependencies of the PostulacionesService (?). Please make sure that the argument OfertasService at index [0] is available in the PostulacionesModule module.\n\nPotential solutions:\n- Is PostulacionesModule a valid NestJS module?\n- If OfertasService is a provider, is it part of the current PostulacionesModule?\n- If OfertasService is exported from a separate @Module, is that module imported within PostulacionesModule?\n  @Module({\n    imports: [ /* the Module containing OfertasService */ ]\n  })\n\nFor more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors\n    at Injector.lookupComponentInParentModules (file://~/guia-react/node_modules/@nestjs/core/injector/injector.js:471:19) {\n  type: 'PostulacionesService',\n  context: {\n    index: 0,\n    dependencies: [\n      [class OfertasService]\n    ],\n    name: [class OfertasService]\n  },\n  metadata: {\n    id: 'efe0191959493e7e44fe2'\n  },\n  moduleRef: {\n    id: '3d7a397ab8fecbefe0191'\n  }\n}\n",
+   "stderr": "[Nest] 4242  - 18/11/2026, 10:00:00   ERROR [ExceptionHandler] UnknownDependenciesException [Error]: Nest can't resolve dependencies of the PostulacionesService (?). Please make sure that the argument OfertasService at index [0] is available in the PostulacionesModule module.\n\nPotential solutions:\n- Is PostulacionesModule a valid NestJS module?\n- If OfertasService is a provider, is it part of the current PostulacionesModule?\n- If OfertasService is exported from a separate @Module, is that module imported within PostulacionesModule?\n  @Module({\n    imports: [ /* the Module containing OfertasService */ ]\n  })\n\nFor more common dependency resolution issues, see: https://docs.nestjs.com/faq/common-errors\n    at Injector.lookupComponentInParentModules (file://~/guia-react/node_modules/@nestjs/core/injector/injector.js:517:19) {\n  type: 'PostulacionesService',\n  context: {\n    index: 0,\n    dependencies: [\n      [class OfertasService]\n    ],\n    name: [class OfertasService]\n  },\n  metadata: {\n    id: 'a2ba14d319d9256b8f10b'\n  },\n  moduleRef: {\n    id: '2c6e9315aac745a2ba14d'\n  }\n}\n",
    "codigo": 1
   },
   "nest/01-fundamentos/providers/personalizados.ts": {
@@ -40,6 +45,465 @@
   }
  },
  "apis": {
+  "nest/04-tutorial/app.ts\nGET /postulaciones\nGET /postulaciones?estado=entrevista\nPOST /postulaciones {\"empresa\": \"Pagos Sur\", \"puesto\": \"React Native Developer\", \"salarioUsd\": 3200}\nPOST /postulaciones {\"empresa\": \"Nubelia\", \"puesto\": \"frontend react senior\"}\nPOST /postulaciones {\"empresa\": \"X\", \"puesto\": \"QA\", \"salarioUsd\": 500, \"estado\": \"oferta\"}\nPATCH /postulaciones/1/estado {\"estado\": \"oferta\"}\nPATCH /postulaciones/9/estado {\"estado\": \"oferta\"}": [
+   {
+    "pedido": {
+     "metodo": "GET",
+     "ruta": "/postulaciones",
+     "headers": {}
+    },
+    "respuesta": {
+     "status": 200,
+     "statusText": "OK",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "209",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"d1-JAjfyMb4+mtx4HmTmTuoIkQHYFQ\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "[{\"id\":1,\"empresa\":\"Nubelia\",\"puesto\":\"Frontend React Senior\",\"salarioUsd\":4000,\"estado\":\"entrevista\"},{\"id\":2,\"empresa\":\"Delta Pay\",\"puesto\":\"Senior Frontend Engineer\",\"salarioUsd\":6000,\"estado\":\"postulado\"}]",
+     "consola": ""
+    },
+    "arranque": "[Nest] 4242  - 18/11/2026, 10:00:00     LOG [NestFactory] Starting Nest application...\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [InstanceLoader] AppModule dependencies initialized\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [InstanceLoader] PostulacionesModule dependencies initialized\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RoutesResolver] PostulacionesController {/postulaciones}:\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones, GET} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones, POST} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones/:id/estado, PATCH} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones/eventos, GET} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [NestApplication] Nest application successfully started\n"
+   },
+   {
+    "pedido": {
+     "metodo": "GET",
+     "ruta": "/postulaciones?estado=entrevista",
+     "headers": {}
+    },
+    "respuesta": {
+     "status": 200,
+     "statusText": "OK",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "103",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"67-0W1rPbZfnQWQfIxzvpCGWSCghcg\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "[{\"id\":1,\"empresa\":\"Nubelia\",\"puesto\":\"Frontend React Senior\",\"salarioUsd\":4000,\"estado\":\"entrevista\"}]",
+     "consola": ""
+    }
+   },
+   {
+    "pedido": {
+     "metodo": "POST",
+     "ruta": "/postulaciones",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"empresa\": \"Pagos Sur\", \"puesto\": \"React Native Developer\", \"salarioUsd\": 3200}"
+    },
+    "respuesta": {
+     "status": 201,
+     "statusText": "Created",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "103",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"67-7hgagt3ZSywinUAHj9tHpOb07SU\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "{\"id\":3,\"estado\":\"postulado\",\"empresa\":\"Pagos Sur\",\"puesto\":\"React Native Developer\",\"salarioUsd\":3200}",
+     "consola": "[Nest] 4242  - 18/11/2026, 10:00:00     LOG [PostulacionesService] Postulación creada { id: 3, empresa: 'Pagos Sur' }\n"
+    }
+   },
+   {
+    "pedido": {
+     "metodo": "POST",
+     "ruta": "/postulaciones",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"empresa\": \"Nubelia\", \"puesto\": \"frontend react senior\"}"
+    },
+    "respuesta": {
+     "status": 409,
+     "statusText": "Conflict",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "136",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"88-h5LzfDB9boF0y2y3p7v3LYj0NCA\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "{\"message\":\"Ya te postulaste a frontend react senior en Nubelia\",\"error\":\"Conflict\",\"statusCode\":409,\"errorCode\":\"POSTULACION_REPETIDA\"}",
+     "consola": ""
+    }
+   },
+   {
+    "pedido": {
+     "metodo": "POST",
+     "ruta": "/postulaciones",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"empresa\": \"X\", \"puesto\": \"QA\", \"salarioUsd\": 500, \"estado\": \"oferta\"}"
+    },
+    "respuesta": {
+     "status": 400,
+     "statusText": "Bad Request",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "253",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"fd-FDicfh55l8XwKewVFiQzP4bvAVo\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "{\"message\":[\"empresa: La empresa tiene que tener al menos 2 letras\",\"puesto: El puesto tiene que tener al menos 3 letras\",\"salarioUsd: El salario tiene que ser de al menos USD 1000\",\"Unrecognized key: \\\"estado\\\"\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+     "consola": ""
+    }
+   },
+   {
+    "pedido": {
+     "metodo": "PATCH",
+     "ruta": "/postulaciones/1/estado",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"estado\": \"oferta\"}"
+    },
+    "respuesta": {
+     "status": 200,
+     "statusText": "OK",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "97",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"61-u6p7shJ4T0nolIOXz8cgBYXCjnQ\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "{\"id\":1,\"empresa\":\"Nubelia\",\"puesto\":\"Frontend React Senior\",\"salarioUsd\":4000,\"estado\":\"oferta\"}",
+     "consola": ""
+    }
+   },
+   {
+    "pedido": {
+     "metodo": "PATCH",
+     "ruta": "/postulaciones/9/estado",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"estado\": \"oferta\"}"
+    },
+    "respuesta": {
+     "status": 404,
+     "statusText": "Not Found",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "102",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"66-AVlqrvjnJZko7B/CN+9g8t0wCHc\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "{\"message\":\"No existe la postulación 9\",\"error\":\"Not Found\",\"statusCode\":404,\"errorCode\":\"NO_EXISTE\"}",
+     "consola": ""
+    }
+   }
+  ],
+  "nest/04-tutorial/app.ts\nGET /no-existe": [
+   {
+    "pedido": {
+     "metodo": "GET",
+     "ruta": "/no-existe",
+     "headers": {}
+    },
+    "respuesta": {
+     "status": 404,
+     "statusText": "Not Found",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "72",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"48-BOBgRrayV+nsl6IFTH0jQf5edzo\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "{\"message\":\"Cannot GET /no-existe\",\"error\":\"Not Found\",\"statusCode\":404}",
+     "consola": ""
+    },
+    "arranque": "[Nest] 4242  - 18/11/2026, 10:00:00     LOG [NestFactory] Starting Nest application...\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [InstanceLoader] AppModule dependencies initialized\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [InstanceLoader] PostulacionesModule dependencies initialized\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RoutesResolver] PostulacionesController {/postulaciones}:\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones, GET} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones, POST} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones/:id/estado, PATCH} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones/eventos, GET} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [NestApplication] Nest application successfully started\n"
+   }
+  ],
+  "nest/04-tutorial/app.ts\nPOST /postulaciones [Sec-Fetch-Site: cross-site] [Origin: https://sitio-malo.com] {\"empresa\": \"Sitio Malo\", \"puesto\": \"Phishing\"}\nPOST /postulaciones [Sec-Fetch-Site: same-site] [Origin: http://localhost:5173] {\"empresa\": \"Mate Cloud\", \"puesto\": \"Frontend Junior\"}\nPOST /postulaciones [Sec-Fetch-Site: same-origin] {\"empresa\": \"Delta Pay\", \"puesto\": \"Staff Engineer\"}\nGET /postulaciones [Sec-Fetch-Site: cross-site] [Origin: https://sitio-malo.com]\nPOST /postulaciones {\"empresa\": \"Script\", \"puesto\": \"Sin navegador\"}": [
+   {
+    "pedido": {
+     "metodo": "POST",
+     "ruta": "/postulaciones",
+     "headers": {
+      "sec-fetch-site": "cross-site",
+      "origin": "https://sitio-malo.com",
+      "content-type": "application/json"
+     },
+     "body": "{\"empresa\": \"Sitio Malo\", \"puesto\": \"Phishing\"}"
+    },
+    "respuesta": {
+     "status": 403,
+     "statusText": "Forbidden",
+     "headers": {
+      "content-length": "107",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"6b-amoFt6F6556ryG93022909VBUS8\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "{\"message\":\"Cross-origin request detected from Sec-Fetch-Site header\",\"error\":\"Forbidden\",\"statusCode\":403}",
+     "consola": ""
+    },
+    "arranque": "[Nest] 4242  - 18/11/2026, 10:00:00     LOG [NestFactory] Starting Nest application...\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [InstanceLoader] AppModule dependencies initialized\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [InstanceLoader] PostulacionesModule dependencies initialized\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RoutesResolver] PostulacionesController {/postulaciones}:\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones, GET} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones, POST} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones/:id/estado, PATCH} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [RouterExplorer] Mapped {/postulaciones/eventos, GET} route\n[Nest] 4242  - 18/11/2026, 10:00:00     LOG [NestApplication] Nest application successfully started\n"
+   },
+   {
+    "pedido": {
+     "metodo": "POST",
+     "ruta": "/postulaciones",
+     "headers": {
+      "sec-fetch-site": "same-site",
+      "origin": "http://localhost:5173",
+      "content-type": "application/json"
+     },
+     "body": "{\"empresa\": \"Mate Cloud\", \"puesto\": \"Frontend Junior\"}"
+    },
+    "respuesta": {
+     "status": 201,
+     "statusText": "Created",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "access-control-allow-origin": "http://localhost:5173",
+      "content-length": "97",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"61-cURqT732hCBOtQW9y+FEOzIWYWY\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "{\"id\":3,\"estado\":\"postulado\",\"empresa\":\"Mate Cloud\",\"puesto\":\"Frontend Junior\",\"salarioUsd\":null}",
+     "consola": "[Nest] 4242  - 18/11/2026, 10:00:00     LOG [PostulacionesService] Postulación creada { id: 3, empresa: 'Mate Cloud' }\n"
+    }
+   },
+   {
+    "pedido": {
+     "metodo": "POST",
+     "ruta": "/postulaciones",
+     "headers": {
+      "sec-fetch-site": "same-origin",
+      "content-type": "application/json"
+     },
+     "body": "{\"empresa\": \"Delta Pay\", \"puesto\": \"Staff Engineer\"}"
+    },
+    "respuesta": {
+     "status": 201,
+     "statusText": "Created",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "95",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"5f-q6fPlWqpqckcasZM+cifk4iaozY\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "{\"id\":4,\"estado\":\"postulado\",\"empresa\":\"Delta Pay\",\"puesto\":\"Staff Engineer\",\"salarioUsd\":null}",
+     "consola": "[Nest] 4242  - 18/11/2026, 10:00:00     LOG [PostulacionesService] Postulación creada { id: 4, empresa: 'Delta Pay' }\n"
+    }
+   },
+   {
+    "pedido": {
+     "metodo": "GET",
+     "ruta": "/postulaciones",
+     "headers": {
+      "sec-fetch-site": "cross-site",
+      "origin": "https://sitio-malo.com"
+     }
+    },
+    "respuesta": {
+     "status": 200,
+     "statusText": "OK",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "403",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"193-iTgTtlIZJMe/TcHzF2JdJ2N11I4\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "[{\"id\":1,\"empresa\":\"Nubelia\",\"puesto\":\"Frontend React Senior\",\"salarioUsd\":4000,\"estado\":\"entrevista\"},{\"id\":2,\"empresa\":\"Delta Pay\",\"puesto\":\"Senior Frontend Engineer\",\"salarioUsd\":6000,\"estado\":\"postulado\"},{\"id\":3,\"estado\":\"postulado\",\"empresa\":\"Mate Cloud\",\"puesto\":\"Frontend Junior\",\"salarioUsd\":null},{\"id\":4,\"estado\":\"postulado\",\"empresa\":\"Delta Pay\",\"puesto\":\"Staff Engineer\",\"salarioUsd\":null}]",
+     "consola": ""
+    }
+   },
+   {
+    "pedido": {
+     "metodo": "POST",
+     "ruta": "/postulaciones",
+     "headers": {
+      "content-type": "application/json"
+     },
+     "body": "{\"empresa\": \"Script\", \"puesto\": \"Sin navegador\"}"
+    },
+    "respuesta": {
+     "status": 201,
+     "statusText": "Created",
+     "headers": {
+      "access-control-allow-credentials": "true",
+      "content-length": "91",
+      "content-security-policy": "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';style-src 'self' https: 'unsafe-inline';upgrade-insecure-requests",
+      "content-type": "application/json; charset=utf-8",
+      "cross-origin-opener-policy": "same-origin",
+      "cross-origin-resource-policy": "same-origin",
+      "etag": "W/\"5b-nVQueCIwmCidI1QpwAulW3bZ3tA\"",
+      "origin-agent-cluster": "?1",
+      "referrer-policy": "no-referrer",
+      "strict-transport-security": "max-age=31536000; includeSubDomains",
+      "vary": "Origin",
+      "x-content-type-options": "nosniff",
+      "x-dns-prefetch-control": "off",
+      "x-download-options": "noopen",
+      "x-frame-options": "SAMEORIGIN",
+      "x-permitted-cross-domain-policies": "none",
+      "x-xss-protection": "0"
+     },
+     "body": "{\"id\":5,\"estado\":\"postulado\",\"empresa\":\"Script\",\"puesto\":\"Sin navegador\",\"salarioUsd\":null}",
+     "consola": "[Nest] 4242  - 18/11/2026, 10:00:00     LOG [PostulacionesService] Postulación creada { id: 5, empresa: 'Script' }\n"
+    }
+   }
+  ],
   "nest/03-app/datos/app.ts\nGET /ofertas?modalidad=hibrido\nPOST /ofertas {\"titulo\": \"Backend Node\", \"empresa\": \"Nubelia\"}\nPOST /ofertas {\"titulo\": \"frontend react senior\", \"empresa\": \"Nubelia\"}\nGET /ofertas/7": [
    {
     "pedido": {
@@ -267,10 +731,10 @@
      "headers": {
       "content-length": "211",
       "content-type": "application/json; charset=utf-8",
-      "etag": "W/\"d3-e9h8lkqQHveQ6MSdraV19L0zYCM\"",
+      "etag": "W/\"d3-PiObi+ZjCc4x3aiwDZy8W0KnG98\"",
       "x-powered-by": "Express"
      },
-     "body": "{\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1MSIsImVtYWlsIjoiYW5hQGVqZW1wbG8uY29tIiwicm9sIjoidXN1YXJpbyIsImlhdCI6MTc5NTAzMDM5NCwiZXhwIjoxNzk1MDMxMjk0fQ.rQV1h_kIZU9zSgmtcZQN8zz8rvLDEPqZJz_nRu02XBw\"}",
+     "body": "{\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1MSIsImVtYWlsIjoiYW5hQGVqZW1wbG8uY29tIiwicm9sIjoidXN1YXJpbyIsImlhdCI6MTc5ODU2ODc2MSwiZXhwIjoxNzk4NTY5NjYxfQ._WOVwIrP29BSmIA8D09rImTXU3Cge5oExXWvlUADETE\"}",
      "consola": ""
     }
    },
@@ -331,10 +795,10 @@
      "headers": {
       "content-length": "211",
       "content-type": "application/json; charset=utf-8",
-      "etag": "W/\"d3-SvngfkGaMosXi93EakLcCHEmgI8\"",
+      "etag": "W/\"d3-SAAWGHah+gZ2I64/QXr99JA2qXA\"",
       "x-powered-by": "Express"
      },
-     "body": "{\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1MiIsImVtYWlsIjoiYWRtaW5AZWplbXBsby5jb20iLCJyb2wiOiJhZG1pbiIsImlhdCI6MTc5NTAzMDM5NCwiZXhwIjoxNzk1MDMxMjk0fQ.rS7fS6ltPHUoyLY9tJvA2PQccSWgaU99ppyGigtlc0o\"}",
+     "body": "{\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1MiIsImVtYWlsIjoiYWRtaW5AZWplbXBsby5jb20iLCJyb2wiOiJhZG1pbiIsImlhdCI6MTc5ODU2ODc2MiwiZXhwIjoxNzk4NTY5NjYyfQ.040EGu1pTybdQ5zPCLaIjhIAMtBt2GI3J9gfJzVIVkc\"}",
      "consola": ""
     }
    },
@@ -535,7 +999,7 @@
       "x-powered-by": "Express"
      },
      "body": "{\"statusCode\":500,\"message\":\"Internal server error\"}",
-     "consola": "[Nest] 4242  - 18/11/2026, 10:00:00   ERROR [ExceptionsHandler] TypeError: Cannot read properties of undefined (reading 'titulo')\n    at ErroresController.bug (file://~/proyecto/dist/02-pedido/excepciones.js:55:23)\n    at file://~/guia-react/node_modules/@nestjs/core/router/router-execution-context.js:61:37\n    at InterceptorsConsumer.intercept (file://~/guia-react/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:10:20)\n    at file://~/guia-react/node_modules/@nestjs/core/router/router-execution-context.js:97:64\n    at ErroresController.bug (file://~/guia-react/node_modules/@nestjs/core/router/router-proxy.js:6:23)\n    at Layer.handleRequest (~/guia-react/node_modules/router/lib/layer.js:152:17)\n    at next (~/guia-react/node_modules/router/lib/route.js:157:13)\n    at Route.dispatch (~/guia-react/node_modules/router/lib/route.js:117:3)\n    at handle (~/guia-react/node_modules/router/index.js:435:11)\n    at Layer.handleRequest (~/guia-react/node_modules/router/lib/layer.js:152:17)\n"
+     "consola": "[Nest] 4242  - 18/11/2026, 10:00:00   ERROR [ExceptionsHandler] TypeError: Cannot read properties of undefined (reading 'titulo')\n    at ErroresController.bug (file://~/proyecto/dist/02-pedido/excepciones.js:55:23)\n    at file://~/guia-react/node_modules/@nestjs/core/router/router-execution-context.js:90:37\n    at InterceptorsConsumer.intercept (file://~/guia-react/node_modules/@nestjs/core/interceptors/interceptors-consumer.js:12:20)\n    at file://~/guia-react/node_modules/@nestjs/core/router/router-execution-context.js:134:68\n    at file://~/guia-react/node_modules/@nestjs/core/router/router-proxy.js:6:23\n    at AsyncResource.runInAsyncScope (node:async_hooks:227:14)\n    at ErroresController.bug (file://~/guia-react/node_modules/@nestjs/core/router/router-explorer.js:307:58)\n    at Layer.handleRequest (~/guia-react/node_modules/router/lib/layer.js:152:17)\n    at next (~/guia-react/node_modules/router/lib/route.js:157:13)\n    at Route.dispatch (~/guia-react/node_modules/router/lib/route.js:117:3)\n"
     }
    },
    {

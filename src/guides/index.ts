@@ -1,6 +1,7 @@
 import { estadoGuide } from './estado'
 import { mysqlGuide } from './mysql'
 import { nestGuide } from './nest'
+import { nextGuide } from './next'
 import { nodeGuide } from './node'
 import { reactGuide } from './react'
 import { reactNativeGuide } from './react-native'
@@ -19,7 +20,7 @@ function buildGuide(def: GuideDef): Guide {
   return guide
 }
 
-export const guides: Guide[] = [reactGuide, typescriptGuide, estadoGuide, mysqlGuide, nodeGuide, nestGuide, reactNativeGuide].map(buildGuide)
+export const guides: Guide[] = [reactGuide, nextGuide, typescriptGuide, estadoGuide, mysqlGuide, nodeGuide, nestGuide, reactNativeGuide].map(buildGuide)
 
 // Las que todavía no están escritas se muestran en la home como "próximamente".
 export const upcomingGuides: UpcomingGuide[] = [

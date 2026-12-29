@@ -1,0 +1,61 @@
+Con los datos y la sesión listos, las dos páginas para leer: el **tablero** (un resumen y ofertas recomendadas) y la **lista** de postulaciones con filtros.
+
+## Paso 6: lecturas cacheadas por usuario
+
+Las lecturas van en `lib/datos.ts`, cada una con `'use cache'`:
+
+<Source path="app-next/lib/datos.ts" />
+
+El usuario entra como **argumento**: es parte de la clave de la caché, así que cada usuario tiene sus propias entradas. Y todas llevan la etiqueta `postulaciones-<usuario>`: en el paso siguiente, cuando el usuario guarde algo, `updateTag` con esa etiqueta vence la lista, el detalle y el resumen de una vez.
+
+<Nota title="¿Por qué no cachear la cookie?">
+Adentro de `'use cache'` no se puede llamar a `cookies()`: lo cacheado tiene que ser igual para cualquiera que pase los mismos argumentos. El patrón es leer la cookie **afuera** (en un componente dentro de `<Suspense>`) y pasarle el valor a la función cacheada.
+</Nota>
+
+## Paso 7: el tablero, con los tres tipos de contenido
+
+<Source path="app-next/app/page.tsx" />
+
+Mirá la página como la ve Next:
+
+| Parte | Tipo | Por qué |
+| --- | --- | --- |
+| "Tu búsqueda" y el link | Estático | No depende de nada: va en el HTML del build |
+| El esqueleto del resumen y "Buscando ofertas…" | Estático | Son los `fallback` de los `<Suspense>` |
+| Los números del resumen | Dinámico + cacheado | Lee la cookie (dinámico), pero `getResumen` está cacheado: después de la primera vez es instantáneo |
+| Las ofertas recomendadas | Dinámico | `connection()`: se piden en cada visita |
+
+Cuando entrás, el navegador recibe al toque el HTML con lo estático y los esqueletos, y por la misma respuesta llegan el resumen y, un poco después, las ofertas.
+
+## Paso 8: un widget que falla, sin romper la página
+
+Las ofertas recomendadas vienen de una "API externa" que falla 3 de cada 10 veces, como cualquier API de verdad en un mal día:
+
+<Source path="app-next/componentes/Recomendadas.tsx" />
+
+Sin protección, ese error subiría hasta el `error.tsx` más cercano y te quedarías sin tablero. Con `catchError` (16.3), armamos un boundary solo para el widget:
+
+<Source path="app-next/componentes/ErrorDeWidget.tsx" />
+
+Recargá el tablero varias veces: a veces vas a ver las ofertas, y a veces "No se pudo cargar: la API de ofertas respondió 503" con el botón **Reintentar**. El resumen sigue ahí. `retry()` vuelve a pedir el widget al servidor sin recargar la página.
+
+## Paso 9: la lista, con filtros en la URL
+
+<Source path="app-next/app/postulaciones/page.tsx" />
+
+- El filtro está en la URL (`?estado=entrevista`), no en un `useState`: se puede compartir, guardar en favoritos, y el botón "atrás" funciona.
+- `searchParams` es un dato del pedido: el componente que lo lee está en `<Suspense>`. El título de la página queda en el App Shell.
+- `Estado.safeParse(estado).data` valida lo que viene de la URL: si alguien escribe `?estado=cualquiera`, no hay filtro en lugar de un error.
+- Cada `getPostulaciones(usuario, filtro)` es una entrada distinta en la caché (los argumentos son la clave).
+
+Y el error boundary de toda la ruta, por si falla la lectura:
+
+<Source path="app-next/app/postulaciones/error.tsx" />
+
+<Probalo>
+
+1. Abrí las DevTools de Next y elegí el pedido de `/postulaciones` (Request Insights): la primera vez vas a ver los ~400 ms de la "base". Recargá y compará: la segunda vez la lectura sale de la caché.
+2. Cambiá `cacheLife('hours')` por `cacheLife('seconds')` en `getPostulaciones` y mirá qué pasa al recargar.
+3. Agregá al tablero un cuadro con la última postulación cargada. ¿Va en `getResumen` o en una función nueva? ¿Con qué etiqueta?
+
+</Probalo>
